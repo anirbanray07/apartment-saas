@@ -1344,6 +1344,91 @@ app.post('/api/superadmin/impersonate/:associationId', authenticate, allowRoles(
   });
 }));
 
+app.delete('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const assocId = req.params.id;
+  const assoc = await prisma.association.findUnique({ where: { id: assocId } });
+  if (!assoc) return res.status(404).json({ error: 'Society not found' });
+
+  await prisma.$transaction(async (tx) => {
+    await tx.vote.deleteMany({ where: { poll: { associationId: assocId } } });
+    await tx.pollOption.deleteMany({ where: { poll: { associationId: assocId } } });
+    await tx.poll.deleteMany({ where: { associationId: assocId } });
+
+    await tx.paymentClaim.deleteMany({ where: { associationId: assocId } });
+    await tx.payment.deleteMany({ where: { associationId: assocId } });
+    await tx.invoice.deleteMany({ where: { associationId: assocId } });
+
+    await tx.complaint.deleteMany({ where: { associationId: assocId } });
+    await tx.visitor.deleteMany({ where: { associationId: assocId } });
+
+    if (tx.owner) await tx.owner.deleteMany({ where: { flat: { associationId: assocId } } });
+    if (tx.resident) await tx.resident.deleteMany({ where: { flat: { associationId: assocId } } });
+
+    await tx.flat.deleteMany({ where: { associationId: assocId } });
+    await tx.expense.deleteMany({ where: { associationId: assocId } });
+    await tx.journalEntry.deleteMany({ where: { associationId: assocId } });
+    await tx.notice.deleteMany({ where: { associationId: assocId } });
+    await tx.document.deleteMany({ where: { associationId: assocId } });
+    await tx.staff.deleteMany({ where: { associationId: assocId } });
+    await tx.vendor.deleteMany({ where: { associationId: assocId } });
+    await tx.auditLog.deleteMany({ where: { associationId: assocId } });
+    await tx.user.deleteMany({ where: { associationId: assocId } });
+
+    await tx.association.delete({ where: { id: assocId } });
+  });
+
+  await logAudit(req, {
+    action: 'DELETE_SOCIETY',
+    entityType: 'Association',
+    entityId: assocId,
+    details: `Deleted society: ${assoc.name} (${assoc.shortCode})`,
+    associationId: null,
+  });
+
+  res.json({ deleted: true, name: assoc.name });
+}));
+
+app.get('/api/superadmin/users', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const users = await prisma.user.findMany({
+    select: {
+      id: true, name: true, email: true, phone: true, role: true,
+      isActive: true, lastLoginAt: true, createdAt: true,
+      association: { select: { id: true, name: true, shortCode: true } },
+      flat: { select: { flatNumber: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(users);
+}));
+
+app.delete('/api/superadmin/users/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const targetId = req.params.id;
+  if (targetId === req.user.id) {
+    return res.status(400).json({ error: 'You cannot delete your own Super Admin account.' });
+  }
+
+  const target = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (target.role === 'SUPER_ADMIN') {
+    return res.status(403).json({ error: 'Cannot delete another SUPER_ADMIN account.' });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.vote.deleteMany({ where: { userId: targetId } });
+    await tx.user.delete({ where: { id: targetId } });
+  });
+
+  await logAudit(req, {
+    action: 'DELETE_USER',
+    entityType: 'User',
+    entityId: targetId,
+    details: `Deleted ${target.role} (${target.email})`,
+    associationId: target.associationId || null,
+  });
+
+  res.json({ deleted: true, email: target.email });
+}));
+
 // ==========================
 // GLOBAL ERROR HANDLER
 // ==========================
@@ -1353,6 +1438,9 @@ app.use((err, req, res, next) => {
   }
   if (err.code === 'P2002') {
     return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or UTR) already exists.' });
+  }
+  if (err.code === 'P2003') {
+    return res.status(409).json({ error: 'Cannot delete record due to linked data.' });
   }
   if (err.code === 'P2025') {
     return res.status(404).json({ error: 'Record not found.' });
