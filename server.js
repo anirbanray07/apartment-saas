@@ -23,10 +23,8 @@ if (IS_PROD && (!JWT_SECRET || JWT_SECRET.length < 16)) {
   process.exit(1);
 }
 
-// Render reverse proxy support for accurate rate-limiting IP detection
 app.set('trust proxy', 1);
 
-// Security & Parsing Middlewares
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(
   cors({
@@ -54,7 +52,6 @@ const loginLimiter = rateLimit({
 
 app.use('/api', apiLimiter);
 
-// --- Helpers ---
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 const ADMIN_ROLES = ['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT'];
@@ -86,13 +83,11 @@ async function logAudit(req, { action, entityType, entityId = null, details = nu
   }
 }
 
-// --- Health Check ---
 app.get('/health', asyncHandler(async (req, res) => {
   await prisma.$queryRaw`SELECT 1`;
   res.status(200).json({ status: 'ok', time: new Date().toISOString() });
 }));
 
-// --- Auth & RBAC Middleware ---
 const authenticate = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
@@ -113,7 +108,6 @@ const authenticate = asyncHandler(async (req, res, next) => {
     return res.status(401).json({ error: 'Account inactive or not found' });
   }
 
-  // Allow Super Admin impersonation tokens safely
   const effectiveRole = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.role : user.role;
   const effectiveAssocId = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.associationId : user.associationId;
 
@@ -142,7 +136,6 @@ function allowRoles(...roles) {
     next();
   };
 }
-
 // --- Bootstrap Production Super Admin & Optional Demo Seed ---
 async function bootstrapDatabase() {
   const superEmail = process.env.SUPERADMIN_EMAIL || 'superadmin@saas.in';
@@ -163,7 +156,6 @@ async function bootstrapDatabase() {
     console.log(`Bootstrapped SUPER_ADMIN: ${superEmail}`);
   }
 
-  // Demo seed ONLY runs if explicitly enabled
   const shouldSeedDemo = process.env.ENABLE_DEMO_SEED === 'true';
   if (!shouldSeedDemo) {
     console.log('Database ready (Demo seeding disabled for production).');
@@ -226,7 +218,6 @@ async function bootstrapDatabase() {
 
   console.log('Demo seed completed.');
 }
-
 // ==========================
 // AUTH & USER MANAGEMENT
 // ==========================
@@ -372,7 +363,6 @@ app.patch('/api/users/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHan
   await logAudit(req, { action: 'UPDATE_USER', entityType: 'User', entityId: target.id });
   res.json(updated);
 }));
-
 // ==========================
 // ASSOCIATION SETTINGS & DASHBOARD
 // ==========================
@@ -474,7 +464,6 @@ app.post('/api/flats', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(
   await logAudit(req, { action: 'CREATE_FLAT', entityType: 'Flat', entityId: flat.id, details: flat.flatNumber });
   res.status(201).json(flat);
 }));
-
 // ==========================
 // BILLING, PDF INVOICES & MANUAL UPI + UTR VERIFICATION
 // ==========================
@@ -544,7 +533,6 @@ app.post('/api/invoices/generate', authenticate, allowRoles(...FINANCE_ROLES), a
   await logAudit(req, { action: 'GENERATE_BILLS', entityType: 'Invoice', details: `${createdCount} bills for ${billingMonth}` });
   res.json({ message: `${createdCount} monthly invoices generated successfully.` });
 }));
-
 app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => {
   const invoice = await prisma.invoice.findUnique({
     where: { id: req.params.id },
@@ -638,8 +626,6 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   doc.fontSize(8).fillColor('#94a3b8').text('Computer-generated invoice. No physical signature required.', 45, 760, { align: 'center', width: 505 });
   doc.end();
 }));
-
-// --- Step A: Owner submits UPI + UTR Payment Claim (Status = PENDING) ---
 app.get('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
   const where = FINANCE_ROLES.includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
@@ -695,7 +681,6 @@ app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   res.status(201).json(claim);
 }));
 
-// --- Step B: Treasurer / Admin verifies UTR & Approves or Rejects ---
 app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
   const schema = z.object({
     action: z.enum(['APPROVE', 'REJECT']),
@@ -774,8 +759,6 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
   });
   res.json(result);
 }));
-
-// --- Direct Offline Payment Recording (CASH / CHEQUE by Treasurer/Admin ONLY) ---
 app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
   const schema = z.object({
     invoiceId: z.string().min(1),
@@ -879,7 +862,6 @@ app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   doc.fontSize(8).fillColor('#94a3b8').text('Authorized Digital Receipt — Valid without signature', 45, 345);
   doc.end();
 }));
-
 // ==========================
 // ACCOUNTING, REPORTS & AUDIT LOGS
 // ==========================
@@ -972,9 +954,8 @@ app.get('/api/audit-logs', authenticate, allowRoles(...FINANCE_ROLES), asyncHand
   });
   res.json(logs);
 }));
-
 // ==========================
-// COMPLAINTS, NOTICES & VISITORS (TENANT-ISOLATED)
+// COMPLAINTS, NOTICES & VISITORS
 // ==========================
 app.get('/api/complaints', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
@@ -1087,9 +1068,8 @@ app.patch('/api/visitors/:id', authenticate, asyncHandler(async (req, res) => {
     })
   );
 }));
-
 // ==========================
-// AGM POLLS & DOCUMENT VAULT (TENANT-ISOLATED)
+// AGM POLLS & DOCUMENT VAULT
 // ==========================
 app.get('/api/polls', authenticate, asyncHandler(async (req, res) => {
   const { associationId, flatId } = req.user;
@@ -1201,7 +1181,6 @@ app.delete('/api/documents/:id', authenticate, allowRoles(...MANAGER_ROLES), asy
   await prisma.document.delete({ where: { id: doc.id } });
   res.json({ deleted: true });
 }));
-
 // ==========================
 // STAFF & VENDOR MANAGEMENT
 // ==========================
@@ -1343,7 +1322,6 @@ app.post('/api/superadmin/impersonate/:associationId', authenticate, allowRoles(
     user: { id: req.user.id, name: `${req.user.name} [Managing ${assoc.shortCode}]`, role: 'ADMIN', association: assoc },
   });
 }));
-
 app.delete('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const assocId = req.params.id;
   const assoc = await prisma.association.findUnique({ where: { id: assocId } });
