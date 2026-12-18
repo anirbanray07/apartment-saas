@@ -8,22 +8,29 @@ datasource db {
 }
 
 model Association {
-  id                  String   @id @default(cuid())
-  name                String
-  upiId               String   @default("greenvalley@upi")
-  ratePerSqFt         Float    @default(3.0)
-  gstApplicable       Boolean  @default(false) // True if annual turnover > 20L
-  createdAt           DateTime @default(now())
+  id               String   @id @default(cuid())
+  name             String
+  shortCode        String   @default("GV")
+  address          String   @default("Sector 14, Residential Complex")
+  upiId            String   @default("greenvalley.rwa@sbi")
+  ratePerSqFt      Float    @default(3.0)
+  gstApplicable    Boolean  @default(false)
+  subscriptionPlan String   @default("PRO") // FREE, PRO, ENTERPRISE
+  monthlySaasFee   Float    @default(2500)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
 
-  users               User[]
-  flats               Flat[]
-  invoices            Invoice[]
-  payments            Payment[]
-  expenses            Expense[]
-  journals            JournalEntry[]
-  complaints          Complaint[]
-  notices             Notice[]
-  visitors            Visitor[]
+  users            User[]
+  flats            Flat[]
+  invoices         Invoice[]
+  payments         Payment[]
+  expenses         Expense[]
+  journals         JournalEntry[]
+  complaints       Complaint[]
+  notices          Notice[]
+  visitors         Visitor[]
+  polls            Poll[]
+  documents        Document[]
 }
 
 model User {
@@ -32,13 +39,13 @@ model User {
   email         String   @unique
   phone         String
   passwordHash  String
-  role          String   // ADMIN, PRESIDENT, TREASURER, OWNER, TENANT, SECURITY
-  associationId String
+  role          String   // SUPER_ADMIN, ADMIN, PRESIDENT, TREASURER, OWNER, TENANT, SECURITY
+  associationId String?
   flatId        String?
   createdAt     DateTime @default(now())
 
-  association   Association @relation(fields: [associationId], references: [id])
-  flat          Flat?       @relation(fields: [flatId], references: [id])
+  association   Association? @relation(fields: [associationId], references: [id])
+  flat          Flat?        @relation(fields: [flatId], references: [id])
 }
 
 model Flat {
@@ -46,9 +53,9 @@ model Flat {
   tower           String
   floor           Int
   flatNumber      String
-  flatType        String   // 1BHK, 2BHK, 3BHK
+  flatType        String
   areaSqFt        Int
-  occupancyStatus String   @default("OCCUPIED") // OCCUPIED, VACANT
+  occupancyStatus String   @default("OCCUPIED")
   parkingSlot     String?
   associationId   String
 
@@ -60,42 +67,43 @@ model Flat {
   payments        Payment[]
   complaints      Complaint[]
   visitors        Visitor[]
+  votes           Vote[]
 
   @@unique([associationId, flatNumber])
 }
 
 model Owner {
-  id            String   @id @default(cuid())
-  name          String
-  mobile        String
-  email         String?
-  kycDocNo      String?
-  flatId        String
-  flat          Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  id       String  @id @default(cuid())
+  name     String
+  mobile   String
+  email    String?
+  kycDocNo String?
+  flatId   String
+  flat     Flat    @relation(fields: [flatId], references: [id], onDelete: Cascade)
 }
 
 model Resident {
-  id            String   @id @default(cuid())
-  name          String
-  mobile        String
-  residentType  String   // OWNER_FAMILY, TENANT
-  familyCount   Int      @default(1)
-  moveInDate    DateTime @default(now())
-  isActive      Boolean  @default(true)
-  flatId        String
-  flat          Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  name         String
+  mobile       String
+  residentType String
+  familyCount  Int      @default(1)
+  moveInDate   DateTime @default(now())
+  isActive     Boolean  @default(true)
+  flatId       String
+  flat         Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
 }
 
 model Invoice {
   id            String   @id @default(cuid())
   invoiceNo     String   @unique
-  billingMonth  String   // e.g., "2026-12"
+  billingMonth  String
   baseAmount    Float
   extraCharges  Float    @default(0)
   gstAmount     Float    @default(0)
   totalAmount   Float
   paidAmount    Float    @default(0)
-  status        String   @default("UNPAID") // UNPAID, PARTIAL, PAID
+  status        String   @default("UNPAID")
   dueDate       DateTime
   createdAt     DateTime @default(now())
 
@@ -110,7 +118,7 @@ model Payment {
   id            String   @id @default(cuid())
   receiptNo     String   @unique
   amount        Float
-  mode          String   // UPI, BANK_TRANSFER, CASH, CHEQUE
+  mode          String
   transactionId String?
   paidAt        DateTime @default(now())
 
@@ -128,7 +136,7 @@ model Expense {
   vendorName    String
   description   String
   amount        Float
-  mode          String   // BANK, CASH, UPI
+  mode          String
   expenseDate   DateTime @default(now())
   associationId String
   association   Association @relation(fields: [associationId], references: [id])
@@ -141,7 +149,7 @@ model JournalEntry {
   debitAccount  String
   creditAccount String
   amount        Float
-  refType       String   // INVOICE, PAYMENT, EXPENSE
+  refType       String
   associationId String
   association   Association @relation(fields: [associationId], references: [id])
 }
@@ -153,7 +161,7 @@ model Complaint {
   title         String
   description   String
   priority      String   @default("MEDIUM")
-  status        String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED
+  status        String   @default("OPEN")
   assignedTo    String?
   createdAt     DateTime @default(now())
 
@@ -174,16 +182,69 @@ model Notice {
 }
 
 model Visitor {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String
   phone         String
-  purpose       String   // Guest, Delivery, Cab, Maid
-  status        String   @default("PENDING") // PENDING, APPROVED, REJECTED, CHECKED_OUT
-  checkInAt     DateTime @default(now())
+  purpose       String
+  status        String    @default("PENDING")
+  checkInAt     DateTime  @default(now())
   checkOutAt    DateTime?
 
   flatId        String
   associationId String
   flat          Flat        @relation(fields: [flatId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id])
+}
+
+model Poll {
+  id            String       @id @default(cuid())
+  title         String
+  description   String
+  meetingType   String       @default("AGM") // AGM, COMMITTEE, GENERAL
+  status        String       @default("ACTIVE") // ACTIVE, CLOSED
+  endsAt        DateTime
+  createdAt     DateTime     @default(now())
+  associationId String
+
+  association   Association  @relation(fields: [associationId], references: [id])
+  options       PollOption[]
+  votes         Vote[]
+}
+
+model PollOption {
+  id     String @id @default(cuid())
+  label  String
+  pollId String
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  Vote[]
+}
+
+model Vote {
+  id        String     @id @default(cuid())
+  pollId    String
+  optionId  String
+  flatId    String
+  userId    String
+  createdAt DateTime   @default(now())
+
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  flat      Flat       @relation(fields: [flatId], references: [id])
+
+  @@unique([pollId, flatId])
+}
+
+model Document {
+  id            String      @id @default(cuid())
+  title         String
+  category      String      // BYE_LAWS, AGM_MINUTES, AUDIT_REPORT, INSURANCE, VENDOR_AMC, NOC
+  fileName      String?
+  mimeType      String?
+  fileData      String?     // Base64 Data URL (up to 1.5MB)
+  externalUrl   String?
+  uploadedBy    String
+  createdAt     DateTime    @default(now())
+  associationId String
+
   association   Association @relation(fields: [associationId], references: [id])
 }
