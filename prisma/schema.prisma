@@ -10,205 +10,236 @@ datasource db {
 model Association {
   id               String   @id @default(cuid())
   name             String
-  shortCode        String   @default("GV")
-  address          String   @default("Sector 14, Residential Complex")
-  upiId            String   @default("greenvalley.rwa@sbi")
+  shortCode        String
+  address          String
+  upiId            String
+  bankAccountName  String   @default("Association Bank A/c")
   ratePerSqFt      Float    @default(3.0)
-  gstApplicable    Boolean  @default(false)
-  subscriptionPlan String   @default("PRO") // FREE, PRO, ENTERPRISE
+  gstApplicable    Boolean  @default(true)
+  subscriptionPlan String   @default("PRO")
   monthlySaasFee   Float    @default(2500)
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  users            User[]
-  flats            Flat[]
-  invoices         Invoice[]
-  payments         Payment[]
-  expenses         Expense[]
-  journals         JournalEntry[]
-  complaints       Complaint[]
-  notices          Notice[]
-  visitors         Visitor[]
-  polls            Poll[]
-  documents        Document[]
+  users      User[]
+  flats      Flat[]
+  invoices   Invoice[]
+  payments   Payment[]
+  expenses   Expense[]
+  journals   JournalEntry[]
+  complaints Complaint[]
+  notices    Notice[]
+  visitors   Visitor[]
+  polls      Poll[]
+  documents  Document[]
+  auditLogs  AuditLog[]
 }
 
 model User {
-  id            String   @id @default(cuid())
+  id            String       @id @default(cuid())
   name          String
-  email         String   @unique
+  email         String       @unique
   phone         String
   passwordHash  String
-  role          String   // SUPER_ADMIN, ADMIN, PRESIDENT, TREASURER, OWNER, TENANT, SECURITY
+  role          String       // SUPER_ADMIN, ADMIN, PRESIDENT, SECRETARY, TREASURER, ACCOUNTANT, SECURITY, OWNER, TENANT
+  isActive      Boolean      @default(true)
   associationId String?
+  association   Association? @relation(fields: [associationId], references: [id], onDelete: Cascade)
   flatId        String?
-  createdAt     DateTime @default(now())
+  flat          Flat?        @relation(fields: [flatId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
-  association   Association? @relation(fields: [associationId], references: [id])
-  flat          Flat?        @relation(fields: [flatId], references: [id])
+  @@index([associationId])
 }
 
 model Flat {
-  id              String   @id @default(cuid())
+  id              String      @id @default(cuid())
   tower           String
   floor           Int
   flatNumber      String
   flatType        String
-  areaSqFt        Int
-  occupancyStatus String   @default("OCCUPIED")
+  areaSqFt        Float
+  occupancyStatus String      @default("OCCUPIED")
   parkingSlot     String?
   associationId   String
+  association     Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt       DateTime    @default(now())
 
-  association     Association @relation(fields: [associationId], references: [id])
-  owners          Owner[]
-  residents       Resident[]
-  users           User[]
-  invoices        Invoice[]
-  payments        Payment[]
-  complaints      Complaint[]
-  visitors        Visitor[]
-  votes           Vote[]
+  owners     Owner[]
+  residents  Resident[]
+  users      User[]
+  invoices   Invoice[]
+  payments   Payment[]
+  complaints Complaint[]
+  visitors   Visitor[]
+  votes      Vote[]
 
   @@unique([associationId, flatNumber])
+  @@index([associationId])
 }
 
 model Owner {
-  id       String  @id @default(cuid())
-  name     String
-  mobile   String
-  email    String?
-  kycDocNo String?
-  flatId   String
-  flat     Flat    @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  name      String
+  mobile    String
+  email     String?
+  kycDocNo  String?
+  flatId    String
+  flat      Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }
 
 model Resident {
   id           String   @id @default(cuid())
   name         String
   mobile       String
-  residentType String
+  residentType String   @default("OWNER_FAMILY") // OWNER_FAMILY, TENANT
   familyCount  Int      @default(1)
-  moveInDate   DateTime @default(now())
   isActive     Boolean  @default(true)
+  moveInDate   DateTime @default(now())
   flatId       String
   flat         Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
 }
 
 model Invoice {
-  id            String   @id @default(cuid())
-  invoiceNo     String   @unique
+  id            String      @id @default(cuid())
+  invoiceNo     String
   billingMonth  String
   baseAmount    Float
-  extraCharges  Float    @default(0)
-  gstAmount     Float    @default(0)
+  extraCharges  Float       @default(0)
+  gstAmount     Float       @default(0)
   totalAmount   Float
-  paidAmount    Float    @default(0)
-  status        String   @default("UNPAID")
+  paidAmount    Float       @default(0)
+  status        String      @default("UNPAID") // UNPAID, PARTIAL, PAID
   dueDate       DateTime
-  createdAt     DateTime @default(now())
-
   flatId        String
+  flat          Flat        @relation(fields: [flatId], references: [id], onDelete: Cascade)
   associationId String
-  flat          Flat        @relation(fields: [flatId], references: [id])
-  association   Association @relation(fields: [associationId], references: [id])
-  payments      Payment[]
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  payments Payment[]
+
+  @@unique([flatId, billingMonth])
+  @@index([associationId])
 }
 
 model Payment {
-  id            String   @id @default(cuid())
-  receiptNo     String   @unique
-  amount        Float
-  mode          String
-  transactionId String?
-  paidAt        DateTime @default(now())
+  id              String      @id @default(cuid())
+  receiptNo       String?
+  amount          Float
+  mode            String      // UPI, BANK_TRANSFER, CHEQUE, CASH
+  transactionId   String?
+  remarks         String?
+  status          String      @default("PENDING_VERIFICATION") // PENDING_VERIFICATION, VERIFIED, REJECTED
+  rejectionReason String?
+  submittedById   String?
+  verifiedBy      String?
+  verifiedAt      DateTime?
+  paidAt          DateTime    @default(now())
+  invoiceId       String
+  invoice         Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  flatId          String
+  flat            Flat        @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  associationId   String
+  association     Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
 
-  invoiceId     String
-  flatId        String
-  associationId String
-  invoice       Invoice     @relation(fields: [invoiceId], references: [id])
-  flat          Flat        @relation(fields: [flatId], references: [id])
-  association   Association @relation(fields: [associationId], references: [id])
+  @@index([associationId, status])
 }
 
 model Expense {
-  id            String   @id @default(cuid())
+  id            String      @id @default(cuid())
   category      String
   vendorName    String
   description   String
   amount        Float
   mode          String
-  expenseDate   DateTime @default(now())
+  expenseDate   DateTime    @default(now())
   associationId String
-  association   Association @relation(fields: [associationId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@index([associationId])
 }
 
 model JournalEntry {
-  id            String   @id @default(cuid())
-  date          DateTime @default(now())
+  id            String      @id @default(cuid())
   description   String
   debitAccount  String
   creditAccount String
   amount        Float
-  refType       String
+  refType       String      // INVOICE, PAYMENT, EXPENSE
+  refId         String?
+  date          DateTime    @default(now())
   associationId String
-  association   Association @relation(fields: [associationId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@index([associationId])
 }
 
 model Complaint {
-  id            String   @id @default(cuid())
-  ticketNo      String   @unique
+  id            String      @id @default(cuid())
+  ticketNo      String
   category      String
   title         String
   description   String
-  priority      String   @default("MEDIUM")
-  status        String   @default("OPEN")
+  priority      String      @default("MEDIUM")
+  status        String      @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED
   assignedTo    String?
-  createdAt     DateTime @default(now())
-
   flatId        String
+  flat          Flat        @relation(fields: [flatId], references: [id], onDelete: Cascade)
   associationId String
-  flat          Flat        @relation(fields: [flatId], references: [id])
-  association   Association @relation(fields: [associationId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([associationId])
 }
 
 model Notice {
-  id            String   @id @default(cuid())
+  id            String      @id @default(cuid())
   title         String
   category      String
   message       String
-  createdAt     DateTime @default(now())
   associationId String
-  association   Association @relation(fields: [associationId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([associationId])
 }
 
 model Visitor {
-  id            String    @id @default(cuid())
+  id            String      @id @default(cuid())
   name          String
   phone         String
   purpose       String
-  status        String    @default("PENDING")
-  checkInAt     DateTime  @default(now())
+  status        String      @default("PENDING") // PENDING, APPROVED, REJECTED, CHECKED_OUT
+  checkInAt     DateTime    @default(now())
   checkOutAt    DateTime?
-
   flatId        String
+  flat          Flat        @relation(fields: [flatId], references: [id], onDelete: Cascade)
   associationId String
-  flat          Flat        @relation(fields: [flatId], references: [id])
-  association   Association @relation(fields: [associationId], references: [id])
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@index([associationId])
 }
 
 model Poll {
   id            String       @id @default(cuid())
   title         String
   description   String
-  meetingType   String       @default("AGM") // AGM, COMMITTEE, GENERAL
+  meetingType   String       @default("AGM")
   status        String       @default("ACTIVE") // ACTIVE, CLOSED
   endsAt        DateTime
-  createdAt     DateTime     @default(now())
   associationId String
+  association   Association  @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
 
-  association   Association  @relation(fields: [associationId], references: [id])
-  options       PollOption[]
-  votes         Vote[]
+  options PollOption[]
+  votes   Vote[]
+
+  @@index([associationId])
 }
 
 model PollOption {
@@ -220,16 +251,15 @@ model PollOption {
 }
 
 model Vote {
-  id        String     @id @default(cuid())
-  pollId    String
-  optionId  String
-  flatId    String
-  userId    String
-  createdAt DateTime   @default(now())
-
-  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
-  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  flat      Flat       @relation(fields: [flatId], references: [id])
+  id       String     @id @default(cuid())
+  pollId   String
+  poll     Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  flatId   String
+  flat     Flat       @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  userId   String
+  votedAt  DateTime   @default(now())
 
   @@unique([pollId, flatId])
 }
@@ -237,14 +267,30 @@ model Vote {
 model Document {
   id            String      @id @default(cuid())
   title         String
-  category      String      // BYE_LAWS, AGM_MINUTES, AUDIT_REPORT, INSURANCE, VENDOR_AMC, NOC
+  category      String
   fileName      String?
   mimeType      String?
-  fileData      String?     // Base64 Data URL (up to 1.5MB)
+  fileData      String?     @db.Text
   externalUrl   String?
   uploadedBy    String
-  createdAt     DateTime    @default(now())
   associationId String
+  association   Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
 
-  association   Association @relation(fields: [associationId], references: [id])
+  @@index([associationId])
+}
+
+model AuditLog {
+  id            String       @id @default(cuid())
+  action        String
+  entity        String
+  entityId      String?
+  details       String?
+  actorId       String?
+  actorName     String?
+  associationId String?
+  association   Association? @relation(fields: [associationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+
+  @@index([associationId, createdAt])
 }
