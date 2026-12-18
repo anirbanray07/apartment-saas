@@ -1,11 +1,13 @@
 {
   "name": "apartment-management-saas",
-  "version": "2.0.0",
-  "description": "Multi-Apartment SaaS with PDF Billing, AGM Voting, Document Vault & Super Admin",
+  "version": "2.1.0",
+  "description": "Production Multi-Apartment RWA SaaS with Manual UPI/UTR Verification, PDF Billing, AGM Voting & Document Vault",
   "main": "server.js",
   "scripts": {
     "start": "npx prisma db push && node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "prisma:generate": "npx prisma generate",
+    "prisma:push": "npx prisma db push"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -13,9 +15,12 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "pdfkit": "^0.15.0",
     "prisma": "^5.22.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "zod": "^3.24.1"
   }
 }
