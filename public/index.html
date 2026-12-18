@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apartment Owners Association SaaS</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%231e1b4b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Crect x='34' y='11' width='10' height='3' rx='1.5' fill='%2334d399'/%3E%3Crect x='30' y='15' width='18' height='33' rx='2.5' fill='%23ffffff'/%3E%3Crect x='33.5' y='19.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='19.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='26' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='26' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='32.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='32.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='39' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='39' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='14' y='25' width='14' height='23' rx='2.5' fill='%23e0e7ff'/%3E%3Crect x='16.5' y='29' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='29' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='16.5' y='35.5' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='35.5' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='16.5' y='42' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='42' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='11' y='48' width='42' height='4.5' rx='2.25' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -11,7 +14,6 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
 
-  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- LOGIN VIEW -->
@@ -71,7 +73,6 @@
       </details>
     </div>
   </div>
-
   <!-- MAIN APP VIEW -->
   <div id="appView" class="hidden min-h-screen flex flex-col md:flex-row">
     <aside class="bg-slate-900 text-slate-200 w-full md:w-64 flex-shrink-0 flex flex-col">
@@ -138,7 +139,6 @@
         </div>
         <div id="superKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-        <!-- SOCIETIES TABLE -->
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <div class="p-3 border-b bg-slate-50 font-bold text-sm text-slate-700">Apartments / Societies</div>
           <table class="w-full text-left text-sm">
@@ -149,7 +149,6 @@
           </table>
         </div>
 
-        <!-- ALL USERS TABLE -->
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <div class="p-3 border-b bg-slate-50 flex flex-wrap justify-between items-center gap-2">
             <span class="font-bold text-sm text-slate-700">All Platform Users (Across Societies)</span>
@@ -163,7 +162,6 @@
           </table>
         </div>
       </section>
-
       <!-- DASHBOARD -->
       <section id="tab-dashboard" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-2">
@@ -215,7 +213,6 @@
           </div>
         </div>
 
-        <!-- UTR VERIFICATION QUEUE (FINANCE / OWNER CLAIMS) -->
         <div id="claimsSection" class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-slate-800">UPI / Bank UTR Verification Queue</h3>
@@ -231,7 +228,6 @@
           </div>
         </div>
 
-        <!-- INVOICES TABLE -->
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
@@ -241,7 +237,6 @@
           </table>
         </div>
       </section>
-
       <!-- ACCOUNTING, REPORTS & SETTINGS -->
       <section id="tab-accounting" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
@@ -256,7 +251,6 @@
           </div>
         </div>
 
-        <!-- DEFAULTERS LIST -->
         <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
           <h3 class="font-semibold mb-3 text-rose-700">Pending Maintenance Defaulters</h3>
           <table class="w-full text-sm text-left">
@@ -282,7 +276,6 @@
           </div>
         </div>
 
-        <!-- AUDIT LOGS -->
         <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
           <h3 class="font-semibold mb-3">Security Audit Trail (Latest 100 Actions)</h3>
           <table class="w-full text-xs text-left">
@@ -337,7 +330,6 @@
           </div>
         </div>
       </section>
-
       <!-- AGM VOTING & POLLS -->
       <section id="tab-polls" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
@@ -397,9 +389,7 @@
       </section>
     </main>
   </div>
-
-  <!-- MODALS -->
-  <!-- UPI & UTR CLAIM MODAL -->
+  <!-- MODALS (PART 1) -->
   <div id="upiModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitUtrClaim(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
       <h3 class="text-lg font-bold text-center">Pay via UPI & Submit UTR</h3>
@@ -427,7 +417,6 @@
     </form>
   </div>
 
-  <!-- TREASURER CASH/CHEQUE DIRECT PAYMENT MODAL -->
   <div id="cashModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitCashPayment(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Record Offline Payment</h3>
@@ -444,7 +433,6 @@
     </form>
   </div>
 
-  <!-- CHANGE PASSWORD MODAL -->
   <div id="passwordModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitChangePassword(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Change Your Password</h3>
@@ -457,7 +445,6 @@
     </form>
   </div>
 
-  <!-- CREATE USER MODAL -->
   <div id="userModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitUser(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Create User Account</h3>
@@ -483,7 +470,6 @@
     </form>
   </div>
 
-  <!-- ASSOCIATION SETTINGS MODAL -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Billing & Bank Settings</h3>
@@ -503,7 +489,6 @@
     </form>
   </div>
 
-  <!-- STAFF & VENDOR MODALS -->
   <div id="staffModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitStaff(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Add Society Staff</h3>
@@ -532,8 +517,7 @@
       <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('vendorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-slate-800 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
     </form>
   </div>
-
-  <!-- SOCIETY, POLL, DOC, FLAT, EXPENSE, COMPLAINT, VISITOR, NOTICE MODALS -->
+  <!-- MODALS (PART 2) -->
   <div id="societyModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto">
       <h3 class="text-lg font-bold">Onboard New Apartment Society</h3>
@@ -652,7 +636,6 @@
       <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('noticeModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Publish</button></div>
     </form>
   </div>
-
   <script>
     let token = localStorage.getItem('token');
     let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
@@ -697,9 +680,7 @@
         a.download = filename;
         a.click();
         URL.revokeObjectURL(a.href);
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
@@ -725,9 +706,7 @@
         localStorage.setItem('token', token);
         localStorage.setItem('user', JSON.stringify(currentUser));
         initApp();
-      } catch (err) {
-        errEl.textContent = err.message; errEl.classList.remove('hidden');
-      }
+      } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
     });
 
     function logout() {
@@ -809,14 +788,9 @@
       if (tabId === 'visitors') { loadVisitors(); loadFlatsDropdown(); }
       if (tabId === 'notices') loadNotices();
     }
-
-    // --- Super Admin ---
     async function loadSuperAdmin() {
       try {
-        const [d, users] = await Promise.all([
-          api('/api/superadmin/overview'),
-          api('/api/superadmin/users'),
-        ]);
+        const [d, users] = await Promise.all([api('/api/superadmin/overview'), api('/api/superadmin/users')]);
         superUsersList = users;
 
         const cards = [
@@ -851,10 +825,7 @@
     function renderSuperUsers() {
       const q = (document.getElementById('superUserSearch')?.value || '').toLowerCase().trim();
       const filtered = superUsersList.filter(u =>
-        !q ||
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.association?.name || '').toLowerCase().includes(q)
+        !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.association?.name || '').toLowerCase().includes(q)
       );
 
       superUserCache = {};
@@ -867,9 +838,7 @@
           <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
           <td class="p-3">${u.association ? `${esc(u.association.name)} (${esc(u.association.shortCode)})` : '<span class="text-purple-600 font-semibold">Platform HQ</span>'}${u.flat ? ` <span class="text-xs text-slate-500">• ${esc(u.flat.flatNumber)}</span>` : ''}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
-          <td class="p-3">
-            ${canDelete ? `<button onclick="deleteSuperUser('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-medium">Delete</button>` : '<span class="text-xs text-slate-400">Protected</span>'}
-          </td>
+          <td class="p-3">${canDelete ? `<button onclick="deleteSuperUser('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-medium">Delete</button>` : '<span class="text-xs text-slate-400">Protected</span>'}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No matching users found</td></tr>';
     }
@@ -923,9 +892,7 @@
         localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(currentUser));
         initApp(); showToast(`Switched to ${data.user.association.name}`, 'info');
       } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    // --- Dashboard ---
+                                }
     async function loadDashboard() {
       try {
         const d = await api('/api/dashboard');
@@ -947,7 +914,6 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- Flats ---
     async function loadFlats() {
       const flats = await api('/api/flats');
       document.getElementById('flatsTable').innerHTML = flats.map(f => `
@@ -978,7 +944,6 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- Billing & UTR Verification ---
     async function loadBillingAndClaims() {
       try {
         const [invoices, claims] = await Promise.all([api('/api/invoices'), api('/api/payment-claims')]);
@@ -1109,26 +1074,15 @@
         });
         toggleModal('cashModal', false); showToast('Offline receipt recorded'); loadBillingAndClaims();
       } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    // --- Accounting, Reports & Settings ---
+                                                                                                       }
     async function loadAccountingAndReports() {
       try {
         const [data, defaulters, logs] = await Promise.all([
-          api('/api/accounting'),
-          api('/api/reports/defaulters'),
-          api('/api/audit-logs').catch(() => []),
+          api('/api/accounting'), api('/api/reports/defaulters'), api('/api/audit-logs').catch(() => []),
         ]);
-
         document.getElementById('defaultersTable').innerHTML = defaulters.map(d => {
           const waMsg = encodeURIComponent(`Namaste ${d.ownerName}, gentle reminder for Flat ${d.flatNumber} maintenance (${d.billingMonth}) due Rs.${d.dueAmount}. Please pay via Society Portal.`);
-          return `
-          <tr>
-            <td class="py-2 font-medium">${esc(d.flatNumber)} • ${esc(d.ownerName)}<br><span class="text-xs text-slate-400">${esc(d.mobile)}</span></td>
-            <td class="py-2">${esc(d.billingMonth)}</td>
-            <td class="py-2 font-bold text-rose-600">${fmt(d.dueAmount)}</td>
-            <td class="py-2"><a href="https://wa.me/91${esc(d.mobile).replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded text-xs font-medium">WhatsApp Remind</a></td>
-          </tr>`;
+          return `<tr><td class="py-2 font-medium">${esc(d.flatNumber)} • ${esc(d.ownerName)}<br><span class="text-xs text-slate-400">${esc(d.mobile)}</span></td><td class="py-2">${esc(d.billingMonth)}</td><td class="py-2 font-bold text-rose-600">${fmt(d.dueAmount)}</td><td class="py-2"><a href="https://wa.me/91${esc(d.mobile).replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded text-xs font-medium">WhatsApp Remind</a></td></tr>`;
         }).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">Zero defaulters!</td></tr>';
 
         document.getElementById('expensesTable').innerHTML = data.expenses.map(e => `<tr><td class="py-2 font-medium">${esc(e.category)}</td><td class="py-2 text-slate-500">${esc(e.vendorName)}</td><td class="py-2 font-bold text-rose-600">${fmt(e.amount)}</td></tr>`).join('');
@@ -1139,10 +1093,8 @@
 
     async function submitExpense(e) {
       e.preventDefault();
-      try {
-        await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-        toggleModal('expenseModal', false); e.target.reset(); loadAccountingAndReports(); showToast('Expense recorded');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('expenseModal', false); e.target.reset(); loadAccountingAndReports(); showToast('Expense recorded'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     function openSettingsModal() {
@@ -1168,7 +1120,6 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- User Management ---
     async function loadUsers() {
       try {
         const users = await api('/api/users');
@@ -1178,31 +1129,21 @@
             <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
             <td class="p-3">${u.flat ? esc(u.flat.flatNumber) : '-'}</td>
             <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
-            <td class="p-3 space-x-1">
-              <button onclick="toggleUser('${u.id}', ${!u.isActive})" class="border px-2 py-1 rounded text-xs">${u.isActive ? 'Disable' : 'Enable'}</button>
-              <button onclick="resetUserPwd('${u.id}')" class="bg-slate-800 text-white px-2 py-1 rounded text-xs">Reset Pwd</button>
-            </td>
+            <td class="p-3 space-x-1"><button onclick="toggleUser('${u.id}', ${!u.isActive})" class="border px-2 py-1 rounded text-xs">${u.isActive ? 'Disable' : 'Enable'}</button><button onclick="resetUserPwd('${u.id}')" class="bg-slate-800 text-white px-2 py-1 rounded text-xs">Reset Pwd</button></td>
           </tr>`).join('');
       } catch (err) { showToast(err.message, 'error'); }
     }
 
     function openUserModal() { loadFlatsDropdown(); toggleModal('userModal', true); }
-
     async function submitUser(e) {
       e.preventDefault();
-      try {
-        const fd = Object.fromEntries(new FormData(e.target));
-        if (!fd.flatId) delete fd.flatId;
-        await api('/api/users', { method: 'POST', body: JSON.stringify(fd) });
-        toggleModal('userModal', false); e.target.reset(); loadUsers(); showToast('User account created');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { const fd = Object.fromEntries(new FormData(e.target)); if (!fd.flatId) delete fd.flatId; await api('/api/users', { method: 'POST', body: JSON.stringify(fd) }); toggleModal('userModal', false); e.target.reset(); loadUsers(); showToast('User account created'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
-
     async function toggleUser(id, isActive) {
       try { await api(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) }); loadUsers(); showToast('User status updated'); }
       catch (err) { showToast(err.message, 'error'); }
     }
-
     async function resetUserPwd(id) {
       const newPassword = prompt('Enter new temporary password (min 6 chars):');
       if (!newPassword) return;
@@ -1210,203 +1151,76 @@
       catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- Staff & Vendors ---
     async function loadStaffAndVendors() {
       try {
         const [staff, vendors] = await Promise.all([api('/api/staff'), api('/api/vendors')]);
-        document.getElementById('staffTable').innerHTML = staff.map(s => `
-          <tr>
-            <td class="py-2 font-medium">${esc(s.name)}<br><span class="text-xs text-slate-400">${esc(s.phone)}</span></td>
-            <td class="py-2">${esc(s.role)} ${s.shift ? `(${esc(s.shift)})` : ''}</td>
-            <td class="py-2 font-semibold">${fmt(s.monthlySalary)}</td>
-            <td class="py-2"><button onclick="deleteStaff('${s.id}')" class="text-xs text-rose-600 hover:underline">Remove</button></td>
-          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No staff added</td></tr>';
-
-        document.getElementById('vendorsTable').innerHTML = vendors.map(v => `
-          <tr>
-            <td class="py-2 font-medium">${esc(v.companyName)}</td>
-            <td class="py-2">${esc(v.serviceType)}</td>
-            <td class="py-2 font-semibold">${fmt(v.amcAmount)}</td>
-            <td class="py-2 text-xs">${esc(v.contactPerson)}<br>${esc(v.phone)}</td>
-          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No vendors added</td></tr>';
+        document.getElementById('staffTable').innerHTML = staff.map(s => `<tr><td class="py-2 font-medium">${esc(s.name)}<br><span class="text-xs text-slate-400">${esc(s.phone)}</span></td><td class="py-2">${esc(s.role)} ${s.shift ? `(${esc(s.shift)})` : ''}</td><td class="py-2 font-semibold">${fmt(s.monthlySalary)}</td><td class="py-2"><button onclick="deleteStaff('${s.id}')" class="text-xs text-rose-600 hover:underline">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No staff added</td></tr>';
+        document.getElementById('vendorsTable').innerHTML = vendors.map(v => `<tr><td class="py-2 font-medium">${esc(v.companyName)}</td><td class="py-2">${esc(v.serviceType)}</td><td class="py-2 font-semibold">${fmt(v.amcAmount)}</td><td class="py-2 text-xs">${esc(v.contactPerson)}<br>${esc(v.phone)}</td></tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No vendors added</td></tr>';
       } catch (err) { showToast(err.message, 'error'); }
     }
+    async function submitStaff(e) { e.preventDefault(); try { await api('/api/staff', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('staffModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Staff added'); } catch (err) { showToast(err.message, 'error'); } }
+    async function deleteStaff(id) { try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaffAndVendors(); showToast('Staff removed'); } catch (err) { showToast(err.message, 'error'); } }
+    async function submitVendor(e) { e.preventDefault(); try { await api('/api/vendors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('vendorModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Vendor added'); } catch (err) { showToast(err.message, 'error'); } }
 
-    async function submitStaff(e) {
-      e.preventDefault();
-      try { await api('/api/staff', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('staffModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Staff added'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function deleteStaff(id) {
-      try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaffAndVendors(); showToast('Staff removed'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function submitVendor(e) {
-      e.preventDefault();
-      try { await api('/api/vendors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('vendorModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Vendor added'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    // --- AGM Voting & Polls ---
     async function loadPolls() {
       const polls = await api('/api/polls');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
       document.getElementById('pollsList').innerHTML = polls.map(p => `
         <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(p.meetingType)}</span>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${esc(p.status)} • ${p.totalVotes} Votes</span>
-          </div>
-          <h4 class="font-bold text-lg">${esc(p.title)}</h4>
-          <p class="text-sm text-slate-600">${esc(p.description)}</p>
-          <div class="space-y-2 pt-2">
-            ${p.options.map(o => {
-              const pct = p.totalVotes > 0 ? Math.round((o.voteCount / p.totalVotes) * 100) : 0;
-              const isMyVote = p.myVoteOptionId === o.id;
-              return `
-              <div class="border rounded-lg p-2.5 ${isMyVote ? 'border-indigo-500 bg-indigo-50/40' : ''}">
-                <div class="flex justify-between items-center text-sm mb-1">
-                  <span class="font-medium">${esc(o.label)} ${isMyVote ? '✓ (Your Flat)' : ''}</span>
-                  <span class="text-xs font-semibold text-slate-500">${o.voteCount} (${pct}%)</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-2" style="width:${pct}%"></div></div>
-                ${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber && currentUser.role !== 'TENANT' ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Vote This Option</button>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
+          <div class="flex justify-between items-center"><span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(p.meetingType)}</span><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${esc(p.status)} • ${p.totalVotes} Votes</span></div>
+          <h4 class="font-bold text-lg">${esc(p.title)}</h4><p class="text-sm text-slate-600">${esc(p.description)}</p>
+          <div class="space-y-2 pt-2">${p.options.map(o => {
+            const pct = p.totalVotes > 0 ? Math.round((o.voteCount / p.totalVotes) * 100) : 0;
+            const isMyVote = p.myVoteOptionId === o.id;
+            return `<div class="border rounded-lg p-2.5 ${isMyVote ? 'border-indigo-500 bg-indigo-50/40' : ''}"><div class="flex justify-between items-center text-sm mb-1"><span class="font-medium">${esc(o.label)} ${isMyVote ? '✓ (Your Flat)' : ''}</span><span class="text-xs font-semibold text-slate-500">${o.voteCount} (${pct}%)</span></div><div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-2" style="width:${pct}%"></div></div>${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber && currentUser.role !== 'TENANT' ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Vote This Option</button>` : ''}</div>`;
+          }).join('')}</div>
           ${isManager && p.status === 'ACTIVE' ? `<button onclick="closePoll('${p.id}')" class="text-xs text-rose-600 font-semibold hover:underline">Close Voting</button>` : ''}
         </div>`).join('') || '<p class="text-slate-400">No polls available</p>';
     }
+    async function submitPoll(e) { e.preventDefault(); try { const fd = Object.fromEntries(new FormData(e.target)); const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean); await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) }); toggleModal('pollModal', false); e.target.reset(); loadPolls(); showToast('Poll launched'); } catch (err) { showToast(err.message, 'error'); } }
+    async function castVote(pollId, optionId) { try { await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) }); loadPolls(); showToast('Vote recorded!'); } catch (err) { showToast(err.message, 'error'); } }
+    async function closePoll(id) { try { await api(`/api/polls/${id}/close`, { method: 'PATCH' }); loadPolls(); showToast('Poll closed'); } catch (err) { showToast(err.message, 'error'); } }
 
-    async function submitPoll(e) {
-      e.preventDefault();
-      try {
-        const fd = Object.fromEntries(new FormData(e.target));
-        const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean);
-        await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) });
-        toggleModal('pollModal', false); e.target.reset(); loadPolls(); showToast('Poll launched');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function castVote(pollId, optionId) {
-      try { await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) }); loadPolls(); showToast('Vote recorded!'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function closePoll(id) {
-      try { await api(`/api/polls/${id}/close`, { method: 'PATCH' }); loadPolls(); showToast('Poll closed'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    // --- Document Vault ---
     async function loadDocuments() {
       const docs = await api('/api/documents');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
-      document.getElementById('docsList').innerHTML = docs.map(d => `
-        <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col justify-between space-y-3">
-          <div>
-            <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${esc(d.category)}</span>
-            <h4 class="font-bold mt-2">${esc(d.title)}</h4>
-            <p class="text-xs text-slate-400 mt-1">Uploaded by ${esc(d.uploadedBy)} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p>
-          </div>
-          <div class="flex gap-2 pt-2 border-t">
-            ${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${esc(d.fileName || 'document.pdf')}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded text-xs font-medium">Download</button>` : ''}
-            ${d.externalUrl ? `<a href="${esc(d.externalUrl)}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded text-xs font-medium">Open Link</a>` : ''}
-            ${isManager ? `<button onclick="deleteDoc('${d.id}')" class="px-2.5 py-1.5 border text-rose-600 rounded text-xs">Delete</button>` : ''}
-          </div>
-        </div>`).join('') || '<p class="text-slate-400">No documents uploaded</p>';
+      document.getElementById('docsList').innerHTML = docs.map(d => `<div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col justify-between space-y-3"><div><span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${esc(d.category)}</span><h4 class="font-bold mt-2">${esc(d.title)}</h4><p class="text-xs text-slate-400 mt-1">Uploaded by ${esc(d.uploadedBy)} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p></div><div class="flex gap-2 pt-2 border-t">${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${esc(d.fileName || 'document.pdf')}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded text-xs font-medium">Download</button>` : ''}${d.externalUrl ? `<a href="${esc(d.externalUrl)}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded text-xs font-medium">Open Link</a>` : ''}${isManager ? `<button onclick="deleteDoc('${d.id}')" class="px-2.5 py-1.5 border text-rose-600 rounded text-xs">Delete</button>` : ''}</div></div>`).join('') || '<p class="text-slate-400">No documents uploaded</p>';
     }
-
     async function submitDocument(e) {
       e.preventDefault();
       try {
-        const title = document.getElementById('docTitle').value;
-        const category = document.getElementById('docCategory').value;
-        const externalUrl = document.getElementById('docUrl').value;
-        const fileInput = document.getElementById('docFile');
+        const title = document.getElementById('docTitle').value, category = document.getElementById('docCategory').value, externalUrl = document.getElementById('docUrl').value, fileInput = document.getElementById('docFile');
         let payload = { title, category, externalUrl: externalUrl || null };
-        if (fileInput.files[0]) {
-          const file = fileInput.files[0];
-          if (file.size > 1500000) return showToast('File size must be under 1.5 MB', 'error');
-          const fileData = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); });
-          payload = { ...payload, fileName: file.name, mimeType: file.type, fileData };
-        }
-        await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) });
-        toggleModal('docModal', false); e.target.reset(); loadDocuments(); showToast('Document saved');
+        if (fileInput.files[0]) { const file = fileInput.files[0]; if (file.size > 1500000) return showToast('File size must be under 1.5 MB', 'error'); const fileData = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); }); payload = { ...payload, fileName: file.name, mimeType: file.type, fileData }; }
+        await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) }); toggleModal('docModal', false); e.target.reset(); loadDocuments(); showToast('Document saved');
       } catch (err) { showToast(err.message, 'error'); }
     }
+    async function deleteDoc(id) { try { await api(`/api/documents/${id}`, { method: 'DELETE' }); loadDocuments(); showToast('Document deleted'); } catch (err) { showToast(err.message, 'error'); } }
 
-    async function deleteDoc(id) {
-      try { await api(`/api/documents/${id}`, { method: 'DELETE' }); loadDocuments(); showToast('Document deleted'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    // --- Complaints, Visitors, Notices ---
     async function loadComplaints() {
       const list = await api('/api/complaints');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
-      document.getElementById('complaintsList').innerHTML = list.map(c => `
-        <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
-          <div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${esc(c.ticketNo)} • ${esc(c.flat.flatNumber)} • ${esc(c.category)}</span><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(c.status)}</span></div>
-          <h4 class="font-bold">${esc(c.title)}</h4><p class="text-sm text-slate-600">${esc(c.description)}</p>
-          ${c.assignedTo ? `<p class="text-xs text-slate-400">Assigned: ${esc(c.assignedTo)}</p>` : ''}
-          ${isManager && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Mark Resolved</button>` : ''}
-        </div>`).join('') || '<p class="text-slate-400">No complaints</p>';
+      document.getElementById('complaintsList').innerHTML = list.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border space-y-2"><div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${esc(c.ticketNo)} • ${esc(c.flat.flatNumber)} • ${esc(c.category)}</span><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(c.status)}</span></div><h4 class="font-bold">${esc(c.title)}</h4><p class="text-sm text-slate-600">${esc(c.description)}</p>${c.assignedTo ? `<p class="text-xs text-slate-400">Assigned: ${esc(c.assignedTo)}</p>` : ''}${isManager && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Mark Resolved</button>` : ''}</div>`).join('') || '<p class="text-slate-400">No complaints</p>';
     }
-
-    async function submitComplaint(e) {
-      e.preventDefault();
-      try {
-        await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-        toggleModal('complaintModal', false); e.target.reset(); loadComplaints(); showToast('Ticket submitted');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function resolveComplaint(id) {
-      try { await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) }); loadComplaints(); showToast('Ticket resolved'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
+    async function submitComplaint(e) { e.preventDefault(); try { await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('complaintModal', false); e.target.reset(); loadComplaints(); showToast('Ticket submitted'); } catch (err) { showToast(err.message, 'error'); } }
+    async function resolveComplaint(id) { try { await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) }); loadComplaints(); showToast('Ticket resolved'); } catch (err) { showToast(err.message, 'error'); } }
 
     async function loadVisitors() {
       const list = await api('/api/visitors');
-      document.getElementById('visitorsTable').innerHTML = list.map(v => `
-        <tr>
-          <td class="p-3 font-medium">${esc(v.name)}<br><span class="text-xs text-slate-400">${esc(v.phone)}</span></td>
-          <td class="p-3">${esc(v.purpose)} ${v.vehicleNo ? `<br><span class="text-xs text-slate-400">${esc(v.vehicleNo)}</span>` : ''}</td>
-          <td class="p-3 font-semibold">${esc(v.flat.flatNumber)}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${esc(v.status)}</span></td>
-          <td class="p-3 space-x-1">
-            ${v.status === 'PENDING' && currentUser.role !== 'SECURITY' ? `<button onclick="updateVisitor('${v.id}','APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button><button onclick="updateVisitor('${v.id}','REJECTED')" class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Deny</button>` : ''}
-            ${v.status === 'APPROVED' && ['ADMIN','SECRETARY','SECURITY'].includes(currentUser.role) ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Check Out</button>` : ''}
-          </td>
-        </tr>`).join('');
+      document.getElementById('visitorsTable').innerHTML = list.map(v => `<tr><td class="p-3 font-medium">${esc(v.name)}<br><span class="text-xs text-slate-400">${esc(v.phone)}</span></td><td class="p-3">${esc(v.purpose)} ${v.vehicleNo ? `<br><span class="text-xs text-slate-400">${esc(v.vehicleNo)}</span>` : ''}</td><td class="p-3 font-semibold">${esc(v.flat.flatNumber)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${esc(v.status)}</span></td><td class="p-3 space-x-1">${v.status === 'PENDING' && currentUser.role !== 'SECURITY' ? `<button onclick="updateVisitor('${v.id}','APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button><button onclick="updateVisitor('${v.id}','REJECTED')" class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Deny</button>` : ''}${v.status === 'APPROVED' && ['ADMIN','SECRETARY','SECURITY'].includes(currentUser.role) ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Check Out</button>` : ''}</td></tr>`).join('');
     }
+    async function submitVisitor(e) { e.preventDefault(); try { await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('visitorModal', false); e.target.reset(); loadVisitors(); showToast('Visitor logged'); } catch (err) { showToast(err.message, 'error'); } }
+    async function updateVisitor(id, status) { try { await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }); loadVisitors(); showToast('Visitor status updated'); } catch (err) { showToast(err.message, 'error'); } }
 
-    async function submitVisitor(e) {
-      e.preventDefault();
-      try { await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('visitorModal', false); e.target.reset(); loadVisitors(); showToast('Visitor logged'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function updateVisitor(id, status) {
-      try { await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }); loadVisitors(); showToast('Visitor status updated'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function loadNotices() {
-      const list = await api('/api/notices');
-      document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-xl shadow-sm border"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(n.category)}</span><h4 class="font-bold text-lg mt-2">${esc(n.title)}</h4><p class="text-sm text-slate-600 mt-1">${esc(n.message)}</p></div>`).join('');
-    }
-
-    async function submitNotice(e) {
-      e.preventDefault();
-      try { await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('noticeModal', false); e.target.reset(); loadNotices(); showToast('Notice published'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
+    async function loadNotices() { const list = await api('/api/notices'); document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-xl shadow-sm border"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(n.category)}</span><h4 class="font-bold text-lg mt-2">${esc(n.title)}</h4><p class="text-sm text-slate-600 mt-1">${esc(n.message)}</p></div>`).join(''); }
+    async function submitNotice(e) { e.preventDefault(); try { await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('noticeModal', false); e.target.reset(); loadNotices(); showToast('Notice published'); } catch (err) { showToast(err.message, 'error'); } }
 
     if (token && currentUser) initApp();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
