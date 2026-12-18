@@ -17,6 +17,11 @@ app.use(cors());
 app.use(express.json({ limit: '3mb' })); // Supports Document Vault uploads up to 1.5MB
 app.use(express.static(path.join(__dirname, 'public')));
 
+// --- Health Check (Prevents Render Free Tier Sleep via cron-job.org) ---
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+});
+
 // --- Middleware ---
 function authenticate(req, res, next) {
   const header = req.headers.authorization;
@@ -347,7 +352,6 @@ app.post('/api/invoices/generate', authenticate, allowRoles('ADMIN', 'TREASURER'
   res.json({ message: `${createdCount} monthly invoices generated successfully.` });
 });
 
-// Download Branded PDF Invoice with Logo & UPI QR
 app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   const invoice = await prisma.invoice.findUnique({
     where: { id: req.params.id },
@@ -369,7 +373,6 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   const doc = new PDFDocument({ margin: 45, size: 'A4' });
   doc.pipe(res);
 
-  // Header Banner + Vector Logo Badge
   doc.rect(45, 45, 505, 78).fill('#1e1b4b');
   doc.circle(85, 84, 24).fill('#4f46e5');
   doc.fillColor('#ffffff').fontSize(16).font('Helvetica-Bold').text(assoc.shortCode, 65, 76, { width: 40, align: 'center' });
@@ -378,7 +381,6 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   doc.text(`UPI ID: ${assoc.upiId}`, 122, 99);
   doc.fillColor('#ffffff').fontSize(14).font('Helvetica-Bold').text('MAINTENANCE INVOICE', 340, 74, { align: 'right', width: 190 });
 
-  // Meta Info
   doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
   doc.text('Billed To:', 45, 145);
   doc.font('Helvetica').text(`Owner: ${invoice.flat.owners[0]?.name || 'Flat Owner'}`, 45, 160);
@@ -390,7 +392,6 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-IN')}`, 350, 175, { align: 'right', width: 200 });
   doc.font('Helvetica-Bold').fillColor(due === 0 ? '#059669' : '#e11d48').text(`Status: ${invoice.status}`, 350, 190, { align: 'right', width: 200 });
 
-  // Charges Table
   let y = 230;
   doc.rect(45, y, 505, 24).fill('#f1f5f9');
   doc.fillColor('#334155').fontSize(10).font('Helvetica-Bold');
@@ -422,14 +423,13 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   doc.fillColor(due > 0 ? '#e11d48' : '#059669').fontSize(13).text('Balance Payable:', 300, y);
   doc.text(`Rs. ${due.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
 
-  // QR Section
   y += 50;
   doc.rect(45, y, 505, 125).strokeColor('#cbd5e1').stroke();
   if (due > 0) {
     doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 60, y + 12, { width: 100 });
     doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via any UPI App', 175, y + 25);
     doc.fontSize(9).font('Helvetica').fillColor('#475569');
-    doc.text(`GPay / PhonePe / Paytm / BHIM supported`, 175, y + 45);
+    doc.text('GPay / PhonePe / Paytm / BHIM supported', 175, y + 45);
     doc.text(`UPI ID: ${assoc.upiId}`, 175, y + 60);
     doc.text(`Amount: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75);
   } else {
@@ -735,7 +735,6 @@ app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN
   res.json(updated);
 });
 
-// 1-Click Switch into any Society Dashboard as Admin
 app.post('/api/superadmin/impersonate/:associationId', authenticate, allowRoles('SUPER_ADMIN'), async (req, res) => {
   const assoc = await prisma.association.findUnique({ where: { id: req.params.associationId } });
   if (!assoc) return res.status(404).json({ error: 'Society not found' });
