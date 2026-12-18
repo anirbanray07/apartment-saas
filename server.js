@@ -1,40 +1,138 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
+const { z } = require('zod');
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
 const app = express();
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-prod';
 
-app.use(cors());
-app.use(express.json({ limit: '3mb' })); // Supports Document Vault uploads up to 1.5MB
+const PORT = process.env.PORT || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+const JWT_SECRET = process.env.JWT_SECRET || (IS_PROD ? '' : 'dev-only-secret-change-in-prod');
+
+if (IS_PROD && (!JWT_SECRET || JWT_SECRET.length < 16)) {
+  console.error('FATAL: JWT_SECRET must be set (min 16 chars) in production.');
+  process.exit(1);
+}
+
+// Render reverse proxy support for accurate rate-limiting IP detection
+app.set('trust proxy', 1);
+
+// Security & Parsing Middlewares
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : '*',
+  })
+);
+app.use(express.json({ limit: '3mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- Health Check (Prevents Render Free Tier Sleep via cron-job.org) ---
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 180,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please try again in a minute.' },
 });
 
-// --- Middleware ---
-function authenticate(req, res, next) {
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Try again after 15 minutes.' },
+});
+
+app.use('/api', apiLimiter);
+
+// --- Helpers ---
+const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+const ADMIN_ROLES = ['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT'];
+const FINANCE_ROLES = ['ADMIN', 'PRESIDENT', 'TREASURER', 'ACCOUNTANT'];
+const MANAGER_ROLES = ['ADMIN', 'PRESIDENT', 'SECRETARY'];
+
+function csvCell(val) {
+  let str = String(val ?? '');
+  if (/^[=+\-@]/.test(str)) str = "'" + str;
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+async function logAudit(req, { action, entityType, entityId = null, details = null, associationId = undefined }) {
+  try {
+    await prisma.auditLog.create({
+      data: {
+        actorId: req.user?.id || 'SYSTEM',
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || 'SYSTEM',
+        action,
+        entityType,
+        entityId,
+        details,
+        associationId: associationId !== undefined ? associationId : req.user?.associationId || null,
+      },
+    });
+  } catch (err) {
+    console.error('Audit log error:', err.message);
+  }
+}
+
+// --- Health Check ---
+app.get('/health', asyncHandler(async (req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+}));
+
+// --- Auth & RBAC Middleware ---
+const authenticate = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  let payload;
   try {
-    req.user = jwt.verify(header.split(' ')[1], JWT_SECRET);
-    next();
+    payload = jwt.verify(header.split(' ')[1], JWT_SECRET);
   } catch {
-    return res.status(401).json({ error: 'Invalid token' });
+    return res.status(401).json({ error: 'Invalid or expired token' });
   }
-}
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.id },
+    include: { association: true },
+  });
+  if (!user || !user.isActive) {
+    return res.status(401).json({ error: 'Account inactive or not found' });
+  }
+
+  // Allow Super Admin impersonation tokens safely
+  const effectiveRole = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.role : user.role;
+  const effectiveAssocId = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.associationId : user.associationId;
+
+  if (effectiveAssocId && effectiveRole !== 'SUPER_ADMIN') {
+    const assoc = await prisma.association.findUnique({ where: { id: effectiveAssocId } });
+    if (!assoc || !assoc.isActive) {
+      return res.status(403).json({ error: 'Society subscription is suspended.' });
+    }
+  }
+
+  req.user = {
+    id: user.id,
+    name: payload.name || user.name,
+    role: effectiveRole,
+    associationId: effectiveAssocId,
+    flatId: user.flatId,
+  };
+  next();
+});
 
 function allowRoles(...roles) {
   return (req, res, next) => {
@@ -45,209 +143,264 @@ function allowRoles(...roles) {
   };
 }
 
-// --- Auto-Seed Base & Advanced Demo Data ---
-async function seedIfEmpty() {
-  const hash = await bcrypt.hash('123456', 10);
+// --- Bootstrap Production Super Admin & Optional Demo Seed ---
+async function bootstrapDatabase() {
+  const superEmail = process.env.SUPERADMIN_EMAIL || 'superadmin@saas.in';
+  const superPass = process.env.SUPERADMIN_PASSWORD || (IS_PROD ? null : '123456');
 
-  // 1. Ensure SaaS Super Admin exists (even on existing DBs)
-  const existingSuper = await prisma.user.findUnique({ where: { email: 'superadmin@saas.in' } });
-  if (!existingSuper) {
+  const existingSuper = await prisma.user.findFirst({ where: { role: 'SUPER_ADMIN' } });
+  if (!existingSuper && superPass) {
+    const hash = await bcrypt.hash(superPass, 12);
     await prisma.user.create({
       data: {
-        name: 'Anirban (SaaS Super Admin)',
-        email: 'superadmin@saas.in',
+        name: 'SaaS Super Admin',
+        email: superEmail.toLowerCase(),
         phone: '9999999999',
         passwordHash: hash,
         role: 'SUPER_ADMIN',
       },
     });
+    console.log(`Bootstrapped SUPER_ADMIN: ${superEmail}`);
   }
 
-  // 2. Seed Green Valley Residency if empty
-  let assoc = await prisma.association.findFirst();
-  if (!assoc) {
-    assoc = await prisma.association.create({
-      data: {
-        name: 'Green Valley Residency',
-        shortCode: 'GV',
-        address: 'Sector 14, Salt Lake, Kolkata - 700091',
-        upiId: 'greenvalley.rwa@sbi',
-        ratePerSqFt: 3.0,
-        gstApplicable: true,
-        subscriptionPlan: 'PRO',
-        monthlySaasFee: 2500,
-      },
-    });
-
-    const flatData = [
-      { tower: 'A', floor: 1, flatNumber: 'A-101', flatType: '2BHK', areaSqFt: 1000, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-01', owner: 'Rahul Sharma', mobile: '9876543210', resType: 'OWNER_FAMILY' },
-      { tower: 'A', floor: 1, flatNumber: 'A-102', flatType: '3BHK', areaSqFt: 1400, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-02', owner: 'Amit Verma', mobile: '9876543211', resType: 'TENANT', tenant: 'Rohan Das' },
-      { tower: 'A', floor: 2, flatNumber: 'A-201', flatType: '2BHK', areaSqFt: 950, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-03', owner: 'Suman Sen', mobile: '9876543212', resType: 'OWNER_FAMILY' },
-      { tower: 'B', floor: 1, flatNumber: 'B-101', flatType: '3BHK', areaSqFt: 2800, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-04', owner: 'Priya Nair', mobile: '9876543213', resType: 'OWNER_FAMILY' },
-      { tower: 'B', floor: 2, flatNumber: 'B-201', flatType: '1BHK', areaSqFt: 700, occupancyStatus: 'VACANT', parkingSlot: null, owner: 'Vikram Roy', mobile: '9876543214', resType: 'OWNER_FAMILY' },
-    ];
-
-    const createdFlats = [];
-    for (const f of flatData) {
-      const flat = await prisma.flat.create({
-        data: {
-          tower: f.tower, floor: f.floor, flatNumber: f.flatNumber, flatType: f.flatType,
-          areaSqFt: f.areaSqFt, occupancyStatus: f.occupancyStatus, parkingSlot: f.parkingSlot,
-          associationId: assoc.id,
-          owners: { create: { name: f.owner, mobile: f.mobile, kycDocNo: 'PAN-VERIFIED' } },
-          residents: f.occupancyStatus === 'OCCUPIED'
-            ? { create: { name: f.tenant || f.owner, mobile: f.mobile, residentType: f.resType, familyCount: 3 } }
-            : undefined,
-        },
-      });
-      createdFlats.push(flat);
-    }
-
-    await prisma.user.createMany({
-      data: [
-        { name: 'Rajesh Gupta (Admin)', email: 'admin@greenvalley.in', phone: '9000000001', passwordHash: hash, role: 'ADMIN', associationId: assoc.id },
-        { name: 'Rahul Sharma (A-101)', email: 'rahul@greenvalley.in', phone: '9876543210', passwordHash: hash, role: 'OWNER', associationId: assoc.id, flatId: createdFlats[0].id },
-        { name: 'Ramesh Guard (Gate)', email: 'security@greenvalley.in', phone: '9000000002', passwordHash: hash, role: 'SECURITY', associationId: assoc.id },
-      ],
-    });
-
-    const inv1 = await prisma.invoice.create({
-      data: {
-        invoiceNo: 'INV-202612-A101', billingMonth: '2026-12', baseAmount: 3000, extraCharges: 200,
-        gstAmount: 0, totalAmount: 3200, paidAmount: 3200, status: 'PAID',
-        dueDate: new Date('2026-12-10'), flatId: createdFlats[0].id, associationId: assoc.id,
-      },
-    });
-    await prisma.invoice.create({
-      data: {
-        invoiceNo: 'INV-202612-B101', billingMonth: '2026-12', baseAmount: 8400, extraCharges: 0,
-        gstAmount: 1512, totalAmount: 9912, paidAmount: 0, status: 'UNPAID',
-        dueDate: new Date('2026-12-10'), flatId: createdFlats[3].id, associationId: assoc.id,
-      },
-    });
-
-    await prisma.payment.create({
-      data: {
-        receiptNo: 'RCPT-1001', amount: 3200, mode: 'UPI', transactionId: 'UPI634892019',
-        invoiceId: inv1.id, flatId: createdFlats[0].id, associationId: assoc.id,
-      },
-    });
-
-    await prisma.expense.createMany({
-      data: [
-        { category: 'Security Salary', vendorName: 'Shield Security Services', description: 'Dec Guard Salary', amount: 45000, mode: 'BANK', associationId: assoc.id },
-        { category: 'Lift Maintenance', vendorName: 'Otis India', description: 'Quarterly AMC', amount: 18500, mode: 'BANK', associationId: assoc.id },
-      ],
-    });
-
-    await prisma.journalEntry.createMany({
-      data: [
-        { description: 'Monthly Bill A-101', debitAccount: 'Accounts Receivable (A-101)', creditAccount: 'Maintenance Income', amount: 3200, refType: 'INVOICE', associationId: assoc.id },
-        { description: 'UPI Receipt A-101', debitAccount: 'SBI Association Bank A/c', creditAccount: 'Accounts Receivable (A-101)', amount: 3200, refType: 'PAYMENT', associationId: assoc.id },
-        { description: 'Monthly Bill B-101 (+18% GST)', debitAccount: 'Accounts Receivable (B-101)', creditAccount: 'Maintenance + GST Payable', amount: 9912, refType: 'INVOICE', associationId: assoc.id },
-        { description: 'Security Guard Salary', debitAccount: 'Security Salary Expense', creditAccount: 'SBI Association Bank A/c', amount: 45000, refType: 'EXPENSE', associationId: assoc.id },
-      ],
-    });
-
-    await prisma.complaint.create({
-      data: {
-        ticketNo: 'CMP-101', category: 'Lift', title: 'Tower A Lift Light Flickering',
-        description: '2nd floor lift LED needs replacement.', priority: 'HIGH', status: 'OPEN',
-        assignedTo: 'Raju Electrician', flatId: createdFlats[0].id, associationId: assoc.id,
-      },
-    });
-
-    await prisma.notice.createMany({
-      data: [
-        { title: 'Water Tank Cleaning', category: 'Maintenance', message: 'Overhead tank cleaning on Sunday 10 AM - 2 PM. Please store water.', associationId: assoc.id },
-        { title: 'Annual General Meeting (AGM)', category: 'Meeting', message: 'AGM scheduled on 28th Dec at Clubhouse Hall at 11:00 AM.', associationId: assoc.id },
-      ],
-    });
-
-    await prisma.visitor.create({
-      data: { name: 'Amazon Delivery', phone: '9988776655', purpose: 'Delivery', status: 'PENDING', flatId: createdFlats[0].id, associationId: assoc.id },
-    });
-
-    // Seed a 2nd sample Society for Super Admin Demo
-    const assoc2 = await prisma.association.create({
-      data: {
-        name: 'Skyline Heights RWA',
-        shortCode: 'SH',
-        address: 'New Town Action Area II, Kolkata',
-        upiId: 'skyline.rwa@hdfcbank',
-        ratePerSqFt: 3.5,
-        gstApplicable: false,
-        subscriptionPlan: 'ENTERPRISE',
-        monthlySaasFee: 4500,
-      },
-    });
-    await prisma.user.create({
-      data: { name: 'Sandeep Bose (Skyline Admin)', email: 'admin@skyline.in', phone: '9111111111', passwordHash: hash, role: 'ADMIN', associationId: assoc2.id },
-    });
+  // Demo seed ONLY runs if explicitly enabled
+  const shouldSeedDemo = process.env.ENABLE_DEMO_SEED === 'true';
+  if (!shouldSeedDemo) {
+    console.log('Database ready (Demo seeding disabled for production).');
+    return;
   }
 
-  // 3. Ensure sample AGM Poll & Documents exist for primary association
-  const pollCount = await prisma.poll.count({ where: { associationId: assoc.id } });
-  if (pollCount === 0) {
-    await prisma.poll.create({
+  const assocCount = await prisma.association.count();
+  if (assocCount > 0) return;
+
+  const hash = await bcrypt.hash('123456', 10);
+  const assoc = await prisma.association.create({
+    data: {
+      name: 'Green Valley Residency',
+      shortCode: 'GV',
+      address: 'Sector 14, Salt Lake, Kolkata - 700091',
+      upiId: 'greenvalley.rwa@sbi',
+      bankAccountName: 'SBI Association Bank A/c',
+      ratePerSqFt: 3.0,
+      gstApplicable: true,
+      subscriptionPlan: 'PRO',
+      monthlySaasFee: 2500,
+    },
+  });
+
+  const flatData = [
+    { tower: 'A', floor: 1, flatNumber: 'A-101', flatType: '2BHK', areaSqFt: 1000, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-01', owner: 'Rahul Sharma', mobile: '9876543210', resType: 'OWNER_FAMILY' },
+    { tower: 'A', floor: 1, flatNumber: 'A-102', flatType: '3BHK', areaSqFt: 1400, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-02', owner: 'Amit Verma', mobile: '9876543211', resType: 'TENANT', tenant: 'Rohan Das' },
+    { tower: 'B', floor: 1, flatNumber: 'B-101', flatType: '3BHK', areaSqFt: 2800, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-04', owner: 'Priya Nair', mobile: '9876543213', resType: 'OWNER_FAMILY' },
+  ];
+
+  const createdFlats = [];
+  for (const f of flatData) {
+    const flat = await prisma.flat.create({
       data: {
-        title: 'AGM Resolution: Solar Rooftop & Maintenance Rate Revision',
-        description: 'Should we install common-area Solar Panels and revise maintenance from Rs.3.00 to Rs.3.50/sqft from April 2027?',
-        meetingType: 'AGM',
-        endsAt: new Date(Date.now() + 14 * 86400000),
+        tower: f.tower, floor: f.floor, flatNumber: f.flatNumber, flatType: f.flatType,
+        areaSqFt: f.areaSqFt, occupancyStatus: f.occupancyStatus, parkingSlot: f.parkingSlot,
         associationId: assoc.id,
-        options: {
-          create: [
-            { label: 'Yes, Approve Proposal' },
-            { label: 'No, Keep Current Rate' },
-            { label: 'Abstain' },
-          ],
-        },
+        owners: { create: { name: f.owner, mobile: f.mobile, kycDocNo: 'PAN-VERIFIED' } },
+        residents: { create: { name: f.tenant || f.owner, mobile: f.mobile, residentType: f.resType, familyCount: 3 } },
       },
     });
+    createdFlats.push(flat);
   }
 
-  const docCount = await prisma.document.count({ where: { associationId: assoc.id } });
-  if (docCount === 0) {
-    await prisma.document.createMany({
-      data: [
-        { title: 'Association Registration & Model Bye-Laws', category: 'BYE_LAWS', externalUrl: 'https://www.mca.gov.in', uploadedBy: 'Secretary', associationId: assoc.id },
-        { title: 'FY 2025-26 Certified Audit Report', category: 'AUDIT_REPORT', externalUrl: 'https://www.icai.org', uploadedBy: 'Treasurer', associationId: assoc.id },
-      ],
-    });
-  }
+  await prisma.user.createMany({
+    data: [
+      { name: 'Rajesh Gupta (Admin)', email: 'admin@greenvalley.in', phone: '9000000001', passwordHash: hash, role: 'ADMIN', associationId: assoc.id },
+      { name: 'Rahul Sharma (A-101)', email: 'rahul@greenvalley.in', phone: '9876543210', passwordHash: hash, role: 'OWNER', associationId: assoc.id, flatId: createdFlats[0].id },
+      { name: 'Ramesh Guard (Gate)', email: 'security@greenvalley.in', phone: '9000000002', passwordHash: hash, role: 'SECURITY', associationId: assoc.id },
+    ],
+  });
 
-  console.log('Database ready with Green Valley Residency & Super Admin.');
+  await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-202612-A101', billingMonth: '2026-12', baseAmount: 3000, extraCharges: 200,
+      gstAmount: 0, totalAmount: 3200, paidAmount: 0, status: 'UNPAID',
+      dueDate: new Date(Date.now() + 10 * 86400000), flatId: createdFlats[0].id, associationId: assoc.id,
+    },
+  });
+
+  console.log('Demo seed completed.');
 }
 
-// --- Auth ---
-app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body;
-  const user = await prisma.user.findUnique({ where: { email }, include: { association: true, flat: true } });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+// ==========================
+// AUTH & USER MANAGEMENT
+// ==========================
+app.post('/api/auth/login', loginLimiter, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    email: z.string().email(),
+    password: z.string().min(1),
+  });
+  const { email, password } = schema.parse(req.body);
+
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase().trim() },
+    include: { association: true, flat: true },
+  });
+
+  if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash))) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
   if (user.association && !user.association.isActive) {
-    return res.status(403).json({ error: 'This society subscription is currently suspended. Contact Super Admin.' });
+    return res.status(403).json({ error: 'This society subscription is suspended. Contact Super Admin.' });
   }
+
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+
   const token = jwt.sign(
     { id: user.id, name: user.name, role: user.role, associationId: user.associationId, flatId: user.flatId },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
+
   res.json({
     token,
-    user: { id: user.id, name: user.name, email: user.email, role: user.role, flatNumber: user.flat?.flatNumber, association: user.association },
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+      flatNumber: user.flat?.flatNumber || null,
+      association: user.association,
+    },
   });
-});
+}));
 
-// --- Dashboard ---
-app.get('/api/dashboard', authenticate, async (req, res) => {
+app.post('/api/auth/change-password', authenticate, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  });
+  const { currentPassword, newPassword } = schema.parse(req.body);
+
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    return res.status(400).json({ error: 'Current password is incorrect' });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, mustChangePassword: false },
+  });
+  await logAudit(req, { action: 'CHANGE_PASSWORD', entityType: 'User', entityId: user.id });
+  res.json({ message: 'Password updated successfully' });
+}));
+
+app.get('/api/users', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER'), asyncHandler(async (req, res) => {
+  const users = await prisma.user.findMany({
+    where: { associationId: req.user.associationId },
+    select: {
+      id: true, name: true, email: true, phone: true, role: true,
+      isActive: true, mustChangePassword: true, lastLoginAt: true, flatId: true,
+      flat: { select: { flatNumber: true } }, createdAt: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(users);
+}));
+
+app.post('/api/users', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().min(2),
+    email: z.string().email(),
+    phone: z.string().min(8),
+    password: z.string().min(6),
+    role: z.enum(['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT', 'SECURITY', 'OWNER', 'TENANT']),
+    flatId: z.string().optional().nullable(),
+  });
+  const data = schema.parse(req.body);
+
+  if (data.flatId) {
+    const flat = await prisma.flat.findFirst({ where: { id: data.flatId, associationId: req.user.associationId } });
+    if (!flat) return res.status(400).json({ error: 'Selected flat does not belong to your society' });
+  }
+
+  const passwordHash = await bcrypt.hash(data.password, 12);
+  const created = await prisma.user.create({
+    data: {
+      name: data.name.trim(),
+      email: data.email.toLowerCase().trim(),
+      phone: data.phone.trim(),
+      passwordHash,
+      role: data.role,
+      mustChangePassword: true,
+      associationId: req.user.associationId,
+      flatId: data.flatId || null,
+    },
+    select: { id: true, name: true, email: true, role: true, flatId: true },
+  });
+
+  await logAudit(req, {
+    action: 'CREATE_USER',
+    entityType: 'User',
+    entityId: created.id,
+    details: `Created ${created.role} (${created.email})`,
+  });
+  res.status(201).json(created);
+}));
+
+app.patch('/api/users/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    isActive: z.boolean().optional(),
+    newPassword: z.string().min(6).optional(),
+    role: z.enum(['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT', 'SECURITY', 'OWNER', 'TENANT']).optional(),
+  });
+  const data = schema.parse(req.body);
+
+  const target = await prisma.user.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
+  if (!target) return res.status(404).json({ error: 'User not found in your society' });
+
+  const updateData = {};
+  if (typeof data.isActive === 'boolean') updateData.isActive = data.isActive;
+  if (data.role) updateData.role = data.role;
+  if (data.newPassword) {
+    updateData.passwordHash = await bcrypt.hash(data.newPassword, 12);
+    updateData.mustChangePassword = true;
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: target.id },
+    data: updateData,
+    select: { id: true, name: true, email: true, role: true, isActive: true },
+  });
+  await logAudit(req, { action: 'UPDATE_USER', entityType: 'User', entityId: target.id });
+  res.json(updated);
+}));
+
+// ==========================
+// ASSOCIATION SETTINGS & DASHBOARD
+// ==========================
+app.patch('/api/association/settings', authenticate, allowRoles('ADMIN', 'PRESIDENT', 'TREASURER'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    upiId: z.string().min(3).optional(),
+    bankAccountName: z.string().min(2).optional(),
+    billingMode: z.enum(['PER_SQFT', 'FIXED']).optional(),
+    ratePerSqFt: z.coerce.number().positive().optional(),
+    fixedMonthlyFee: z.coerce.number().positive().optional(),
+    lateFeeAmount: z.coerce.number().min(0).optional(),
+    gstApplicable: z.boolean().optional(),
+  });
+  const data = schema.parse(req.body);
+  const updated = await prisma.association.update({
+    where: { id: req.user.associationId },
+    data,
+  });
+  await logAudit(req, { action: 'UPDATE_SETTINGS', entityType: 'Association', entityId: updated.id });
+  res.json(updated);
+}));
+
+app.get('/api/dashboard', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
   if (!associationId) return res.json({});
-  const isStaffAdmin = ['ADMIN', 'PRESIDENT', 'TREASURER'].includes(role);
+  const isStaffAdmin = ADMIN_ROLES.includes(role);
 
-  const [totalFlats, occupiedFlats, invoices, expenses, openComplaints, notices, pendingVisitors] = await Promise.all([
+  const [totalFlats, occupiedFlats, invoices, expenses, openComplaints, notices, pendingVisitors, pendingClaims] = await Promise.all([
     prisma.flat.count({ where: { associationId } }),
     prisma.flat.count({ where: { associationId, occupancyStatus: 'OCCUPIED' } }),
     prisma.invoice.findMany({ where: isStaffAdmin ? { associationId } : { associationId, flatId: flatId || 'none' } }),
@@ -255,6 +408,7 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
     prisma.complaint.count({ where: isStaffAdmin ? { associationId, status: { not: 'RESOLVED' } } : { associationId, flatId: flatId || 'none', status: { not: 'RESOLVED' } } }),
     prisma.notice.findMany({ where: { associationId }, orderBy: { createdAt: 'desc' }, take: 5 }),
     prisma.visitor.count({ where: isStaffAdmin || role === 'SECURITY' ? { associationId, status: 'PENDING' } : { associationId, flatId: flatId || 'none', status: 'PENDING' } }),
+    isStaffAdmin ? prisma.paymentClaim.count({ where: { associationId, status: 'PENDING' } }) : 0,
   ]);
 
   const totalBilled = invoices.reduce((s, i) => s + i.totalAmount, 0);
@@ -264,14 +418,16 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
     totalFlats, occupiedFlats, vacantFlats: totalFlats - occupiedFlats,
     totalBilled, totalCollected, pendingDues: totalBilled - totalCollected,
     totalExpenses: expenses.reduce((s, e) => s + e.amount, 0),
-    openComplaints, pendingVisitors, notices,
+    openComplaints, pendingVisitors, pendingClaims, notices,
   });
-});
+}));
 
-// --- Flats ---
-app.get('/api/flats', authenticate, async (req, res) => {
+// ==========================
+// FLATS & RESIDENTS
+// ==========================
+app.get('/api/flats', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
-  const where = ['ADMIN', 'PRESIDENT', 'TREASURER', 'SECURITY'].includes(role)
+  const where = [...ADMIN_ROLES, 'SECURITY'].includes(role)
     ? { associationId }
     : { associationId, id: flatId || 'none' };
   const flats = await prisma.flat.findMany({
@@ -280,53 +436,88 @@ app.get('/api/flats', authenticate, async (req, res) => {
     orderBy: { flatNumber: 'asc' },
   });
   res.json(flats);
-});
+}));
 
-app.post('/api/flats', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  const { tower, floor, flatNumber, flatType, areaSqFt, occupancyStatus, parkingSlot, ownerName, ownerMobile, residentName, residentType } = req.body;
-  try {
-    const flat = await prisma.flat.create({
-      data: {
-        tower, floor: Number(floor), flatNumber, flatType, areaSqFt: Number(areaSqFt),
-        occupancyStatus, parkingSlot, associationId: req.user.associationId,
-        owners: { create: { name: ownerName, mobile: ownerMobile } },
-        residents: occupancyStatus === 'OCCUPIED'
-          ? { create: { name: residentName || ownerName, mobile: ownerMobile, residentType: residentType || 'OWNER_FAMILY' } }
-          : undefined,
-      },
-      include: { owners: true, residents: true },
-    });
-    res.status(201).json(flat);
-  } catch {
-    res.status(400).json({ error: 'Flat number already exists or invalid data' });
-  }
-});
+app.post('/api/flats', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    tower: z.string().min(1),
+    floor: z.coerce.number().int().min(0),
+    flatNumber: z.string().min(1),
+    flatType: z.string().min(1),
+    areaSqFt: z.coerce.number().positive(),
+    occupancyStatus: z.enum(['OCCUPIED', 'VACANT']).default('OCCUPIED'),
+    parkingSlot: z.string().optional().nullable(),
+    ownerName: z.string().min(2),
+    ownerMobile: z.string().min(8),
+    residentName: z.string().optional().nullable(),
+    residentType: z.enum(['OWNER_FAMILY', 'TENANT']).optional(),
+  });
+  const d = schema.parse(req.body);
 
-// --- Invoices & PDF Invoice ---
-app.get('/api/invoices', authenticate, async (req, res) => {
+  const flat = await prisma.flat.create({
+    data: {
+      tower: d.tower.trim(),
+      floor: d.floor,
+      flatNumber: d.flatNumber.trim().toUpperCase(),
+      flatType: d.flatType,
+      areaSqFt: d.areaSqFt,
+      occupancyStatus: d.occupancyStatus,
+      parkingSlot: d.parkingSlot || null,
+      associationId: req.user.associationId,
+      owners: { create: { name: d.ownerName.trim(), mobile: d.ownerMobile.trim() } },
+      residents: d.occupancyStatus === 'OCCUPIED'
+        ? { create: { name: (d.residentName || d.ownerName).trim(), mobile: d.ownerMobile.trim(), residentType: d.residentType || (d.residentName ? 'TENANT' : 'OWNER_FAMILY') } }
+        : undefined,
+    },
+    include: { owners: true, residents: true },
+  });
+  await logAudit(req, { action: 'CREATE_FLAT', entityType: 'Flat', entityId: flat.id, details: flat.flatNumber });
+  res.status(201).json(flat);
+}));
+
+// ==========================
+// BILLING, PDF INVOICES & MANUAL UPI + UTR VERIFICATION
+// ==========================
+app.get('/api/invoices', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
-  const where = ['ADMIN', 'PRESIDENT', 'TREASURER'].includes(role)
-    ? { associationId }
-    : { associationId, flatId: flatId || 'none' };
+  const where = FINANCE_ROLES.includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
   const invoices = await prisma.invoice.findMany({
     where,
-    include: { flat: { include: { owners: true } }, payments: true },
+    include: {
+      flat: { include: { owners: true } },
+      payments: true,
+      paymentClaims: { orderBy: { createdAt: 'desc' } },
+    },
     orderBy: { createdAt: 'desc' },
   });
   res.json(invoices);
-});
+}));
 
-app.post('/api/invoices/generate', authenticate, allowRoles('ADMIN', 'TREASURER'), async (req, res) => {
-  const { billingMonth, extraCharges = 0 } = req.body;
+app.post('/api/invoices/generate', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    billingMonth: z.string().regex(/^\d{4}-\d{2}$/, 'Format must be YYYY-MM'),
+    extraCharges: z.coerce.number().min(0).default(0),
+    applyLateFeeToDefaulters: z.boolean().default(false),
+  });
+  const { billingMonth, extraCharges, applyLateFeeToDefaulters } = schema.parse(req.body);
   const { associationId } = req.user;
+
   const assoc = await prisma.association.findUnique({ where: { id: associationId } });
   const flats = await prisma.flat.findMany({ where: { associationId } });
 
   let createdCount = 0;
   for (const flat of flats) {
-    if (await prisma.invoice.findFirst({ where: { flatId: flat.id, billingMonth } })) continue;
-    const baseAmount = flat.areaSqFt * assoc.ratePerSqFt;
-    const subTotal = baseAmount + Number(extraCharges);
+    const exists = await prisma.invoice.findFirst({ where: { flatId: flat.id, billingMonth } });
+    if (exists) continue;
+
+    const baseAmount = assoc.billingMode === 'FIXED' ? assoc.fixedMonthlyFee : flat.areaSqFt * assoc.ratePerSqFt;
+    let lateFee = 0;
+    if (applyLateFeeToDefaulters && assoc.lateFeeAmount > 0) {
+      const unpaidPrev = await prisma.invoice.count({ where: { flatId: flat.id, status: { not: 'PAID' } } });
+      if (unpaidPrev > 0) lateFee = assoc.lateFeeAmount;
+    }
+
+    const subTotal = baseAmount + extraCharges + lateFee;
     const gstAmount = assoc.gstApplicable && subTotal > 7500 ? Math.round(subTotal * 0.18) : 0;
     const totalAmount = subTotal + gstAmount;
 
@@ -334,13 +525,13 @@ app.post('/api/invoices/generate', authenticate, allowRoles('ADMIN', 'TREASURER'
       prisma.invoice.create({
         data: {
           invoiceNo: `INV-${billingMonth.replace('-', '')}-${flat.flatNumber}`,
-          billingMonth, baseAmount, extraCharges: Number(extraCharges), gstAmount, totalAmount,
+          billingMonth, baseAmount, extraCharges, lateFee, gstAmount, totalAmount,
           dueDate: new Date(Date.now() + 10 * 86400000), flatId: flat.id, associationId,
         },
       }),
       prisma.journalEntry.create({
         data: {
-          description: `Monthly Maintenance Bill (${flat.flatNumber})`,
+          description: `Monthly Maintenance Bill (${flat.flatNumber} - ${billingMonth})`,
           debitAccount: `Accounts Receivable (${flat.flatNumber})`,
           creditAccount: gstAmount > 0 ? 'Maintenance Income + GST Payable' : 'Maintenance Income',
           amount: totalAmount, refType: 'INVOICE', associationId,
@@ -349,16 +540,18 @@ app.post('/api/invoices/generate', authenticate, allowRoles('ADMIN', 'TREASURER'
     ]);
     createdCount++;
   }
-  res.json({ message: `${createdCount} monthly invoices generated successfully.` });
-});
 
-app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
+  await logAudit(req, { action: 'GENERATE_BILLS', entityType: 'Invoice', details: `${createdCount} bills for ${billingMonth}` });
+  res.json({ message: `${createdCount} monthly invoices generated successfully.` });
+}));
+
+app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => {
   const invoice = await prisma.invoice.findUnique({
     where: { id: req.params.id },
     include: { association: true, flat: { include: { owners: true } } },
   });
   if (!invoice || invoice.associationId !== req.user.associationId) return res.status(404).json({ error: 'Not found' });
-  if (!['ADMIN', 'PRESIDENT', 'TREASURER'].includes(req.user.role) && invoice.flatId !== req.user.flatId) {
+  if (!FINANCE_ROLES.includes(req.user.role) && invoice.flatId !== req.user.flatId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -398,9 +591,14 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   doc.text('Description', 55, y + 7);
   doc.text('Amount (INR)', 430, y + 7, { width: 110, align: 'right' });
 
+  const baseDesc = assoc.billingMode === 'FIXED'
+    ? 'Monthly Fixed Maintenance'
+    : `Monthly Maintenance (${invoice.flat.areaSqFt} sqft x Rs. ${assoc.ratePerSqFt})`;
+
   const rows = [
-    [`Monthly Maintenance (${invoice.flat.areaSqFt} sqft x Rs. ${assoc.ratePerSqFt})`, invoice.baseAmount],
+    [baseDesc, invoice.baseAmount],
     ['Additional / Parking / Generator Charges', invoice.extraCharges],
+    ['Late Payment Fee', invoice.lateFee],
     ['GST @ 18% (Applicable if monthly bill > Rs. 7,500)', invoice.gstAmount],
   ];
   y += 28;
@@ -423,15 +621,15 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
   doc.fillColor(due > 0 ? '#e11d48' : '#059669').fontSize(13).text('Balance Payable:', 300, y);
   doc.text(`Rs. ${due.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
 
-  y += 50;
+  y += 45;
   doc.rect(45, y, 505, 125).strokeColor('#cbd5e1').stroke();
   if (due > 0) {
     doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 60, y + 12, { width: 100 });
-    doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via any UPI App', 175, y + 25);
+    doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via UPI, then submit UTR in Portal', 175, y + 25);
     doc.fontSize(9).font('Helvetica').fillColor('#475569');
     doc.text('GPay / PhonePe / Paytm / BHIM supported', 175, y + 45);
     doc.text(`UPI ID: ${assoc.upiId}`, 175, y + 60);
-    doc.text(`Amount: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75);
+    doc.text(`Payable: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75);
   } else {
     doc.fillColor('#059669').fontSize(16).font('Helvetica-Bold').text('PAID IN FULL', 60, y + 45);
     doc.fontSize(10).font('Helvetica').fillColor('#475569').text('Thank you for your timely maintenance payment.', 60, y + 70);
@@ -439,51 +637,209 @@ app.get('/api/invoices/:id/pdf', authenticate, async (req, res) => {
 
   doc.fontSize(8).fillColor('#94a3b8').text('Computer-generated invoice. No physical signature required.', 45, 760, { align: 'center', width: 505 });
   doc.end();
-});
+}));
 
-// --- Payments & PDF Receipt ---
-app.post('/api/payments', authenticate, async (req, res) => {
-  const { invoiceId, amount, mode, transactionId } = req.body;
+// --- Step A: Owner submits UPI + UTR Payment Claim (Status = PENDING) ---
+app.get('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
+  const { associationId, role, flatId } = req.user;
+  const where = FINANCE_ROLES.includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
+  const claims = await prisma.paymentClaim.findMany({
+    where,
+    include: { invoice: true, flat: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(claims);
+}));
+
+app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    invoiceId: z.string().min(1),
+    amount: z.coerce.number().positive(),
+    mode: z.enum(['UPI', 'NEFT', 'IMPS', 'CHEQUE']).default('UPI'),
+    utrNumber: z.string().trim().min(6, 'Valid UTR / Reference No (min 6 chars) is required').max(40),
+    remarks: z.string().max(200).optional().nullable(),
+  });
+  const data = schema.parse(req.body);
   const { associationId, role, flatId } = req.user;
 
-  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { flat: true } });
-  if (!invoice || invoice.associationId !== associationId) return res.status(404).json({ error: 'Invoice not found' });
-  if (!['ADMIN', 'TREASURER'].includes(role) && invoice.flatId !== flatId) {
-    return res.status(403).json({ error: 'You can only pay for your own flat' });
+  const invoice = await prisma.invoice.findFirst({ where: { id: data.invoiceId, associationId }, include: { flat: true } });
+  if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
+  if (!FINANCE_ROLES.includes(role) && invoice.flatId !== flatId) {
+    return res.status(403).json({ error: 'You can only submit payment claims for your own flat' });
   }
 
-  const payAmount = Number(amount);
-  const newPaid = invoice.paidAmount + payAmount;
-  const newStatus = newPaid >= invoice.totalAmount ? 'PAID' : 'PARTIAL';
-  const receiptNo = `RCPT-${Date.now().toString().slice(-6)}`;
+  const due = invoice.totalAmount - invoice.paidAmount;
+  if (due <= 0) return res.status(400).json({ error: 'Invoice is already paid in full' });
+  if (data.amount > due) return res.status(400).json({ error: `Claim amount cannot exceed due amount (Rs. ${due})` });
 
-  const [payment] = await prisma.$transaction([
-    prisma.payment.create({
+  const claim = await prisma.paymentClaim.create({
+    data: {
+      amount: data.amount,
+      mode: data.mode,
+      utrNumber: data.utrNumber.toUpperCase(),
+      remarks: data.remarks || null,
+      submittedByUserId: req.user.id,
+      submittedByName: req.user.name,
+      invoiceId: invoice.id,
+      flatId: invoice.flatId,
+      associationId,
+    },
+  });
+
+  await logAudit(req, {
+    action: 'SUBMIT_UTR_CLAIM',
+    entityType: 'PaymentClaim',
+    entityId: claim.id,
+    details: `${invoice.flat.flatNumber} UTR: ${claim.utrNumber} Rs.${claim.amount}`,
+  });
+  res.status(201).json(claim);
+}));
+
+// --- Step B: Treasurer / Admin verifies UTR & Approves or Rejects ---
+app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    action: z.enum(['APPROVE', 'REJECT']),
+    rejectionReason: z.string().max(200).optional().nullable(),
+  });
+  const { action, rejectionReason } = schema.parse(req.body);
+  const { associationId } = req.user;
+
+  const result = await prisma.$transaction(async (tx) => {
+    const claim = await tx.paymentClaim.findFirst({
+      where: { id: req.params.id, associationId },
+      include: { invoice: true, flat: true, association: true },
+    });
+    if (!claim) throw Object.assign(new Error('Payment claim not found'), { status: 404 });
+    if (claim.status !== 'PENDING') throw Object.assign(new Error(`Claim already ${claim.status}`), { status: 400 });
+
+    if (action === 'REJECT') {
+      const rejected = await tx.paymentClaim.update({
+        where: { id: claim.id },
+        data: {
+          status: 'REJECTED',
+          rejectionReason: rejectionReason || 'UTR could not be matched in bank statement',
+          verifiedByName: req.user.name,
+          verifiedAt: new Date(),
+        },
+      });
+      return { rejected };
+    }
+
+    const newPaid = claim.invoice.paidAmount + claim.amount;
+    const newStatus = newPaid >= claim.invoice.totalAmount ? 'PAID' : 'PARTIAL';
+    const receiptNo = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const approvedClaim = await tx.paymentClaim.update({
+      where: { id: claim.id },
+      data: { status: 'APPROVED', verifiedByName: req.user.name, verifiedAt: new Date() },
+    });
+
+    const payment = await tx.payment.create({
       data: {
-        receiptNo, amount: payAmount, mode, transactionId: transactionId || `TXN-${Date.now().toString().slice(-5)}`,
-        invoiceId: invoice.id, flatId: invoice.flatId, associationId,
+        receiptNo,
+        amount: claim.amount,
+        mode: claim.mode,
+        transactionId: claim.utrNumber,
+        verifiedBy: req.user.name,
+        invoiceId: claim.invoiceId,
+        flatId: claim.flatId,
+        associationId,
       },
-    }),
-    prisma.invoice.update({ where: { id: invoice.id }, data: { paidAmount: newPaid, status: newStatus } }),
-    prisma.journalEntry.create({
+    });
+
+    await tx.invoice.update({
+      where: { id: claim.invoiceId },
+      data: { paidAmount: newPaid, status: newStatus },
+    });
+
+    await tx.journalEntry.create({
+      data: {
+        description: `Verified ${claim.mode} Receipt (${claim.flat.flatNumber}) UTR:${claim.utrNumber} - ${receiptNo}`,
+        debitAccount: claim.association.bankAccountName,
+        creditAccount: `Accounts Receivable (${claim.flat.flatNumber})`,
+        amount: claim.amount,
+        refType: 'PAYMENT',
+        associationId,
+      },
+    });
+
+    return { approvedClaim, payment };
+  });
+
+  await logAudit(req, {
+    action: `PAYMENT_CLAIM_${action}`,
+    entityType: 'PaymentClaim',
+    entityId: req.params.id,
+    details: rejectionReason || 'Verified against bank statement',
+  });
+  res.json(result);
+}));
+
+// --- Direct Offline Payment Recording (CASH / CHEQUE by Treasurer/Admin ONLY) ---
+app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    invoiceId: z.string().min(1),
+    amount: z.coerce.number().positive(),
+    mode: z.enum(['CASH', 'CHEQUE', 'BANK', 'UPI', 'NEFT']),
+    transactionId: z.string().optional().nullable(),
+  });
+  const { invoiceId, amount, mode, transactionId } = schema.parse(req.body);
+  const { associationId } = req.user;
+
+  const payment = await prisma.$transaction(async (tx) => {
+    const invoice = await tx.invoice.findFirst({
+      where: { id: invoiceId, associationId },
+      include: { flat: true, association: true },
+    });
+    if (!invoice) throw Object.assign(new Error('Invoice not found'), { status: 404 });
+
+    const due = invoice.totalAmount - invoice.paidAmount;
+    if (amount > due) throw Object.assign(new Error(`Amount exceeds pending balance (Rs. ${due})`), { status: 400 });
+
+    const newPaid = invoice.paidAmount + amount;
+    const newStatus = newPaid >= invoice.totalAmount ? 'PAID' : 'PARTIAL';
+    const receiptNo = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const createdPay = await tx.payment.create({
+      data: {
+        receiptNo,
+        amount,
+        mode,
+        transactionId: transactionId || `${mode}-${Date.now().toString().slice(-5)}`,
+        verifiedBy: req.user.name,
+        invoiceId: invoice.id,
+        flatId: invoice.flatId,
+        associationId,
+      },
+    });
+
+    await tx.invoice.update({ where: { id: invoice.id }, data: { paidAmount: newPaid, status: newStatus } });
+
+    await tx.journalEntry.create({
       data: {
         description: `Payment Received (${invoice.flat.flatNumber}) - ${receiptNo}`,
-        debitAccount: mode === 'CASH' ? 'Cash in Hand' : 'SBI Association Bank A/c',
+        debitAccount: mode === 'CASH' ? 'Cash in Hand' : invoice.association.bankAccountName,
         creditAccount: `Accounts Receivable (${invoice.flat.flatNumber})`,
-        amount: payAmount, refType: 'PAYMENT', associationId,
+        amount,
+        refType: 'PAYMENT',
+        associationId,
       },
-    }),
-  ]);
-  res.status(201).json(payment);
-});
+    });
 
-app.get('/api/payments/:id/pdf', authenticate, async (req, res) => {
+    return createdPay;
+  });
+
+  await logAudit(req, { action: 'DIRECT_PAYMENT_RECORDED', entityType: 'Payment', entityId: payment.id, details: `${mode} Rs.${amount}` });
+  res.status(201).json(payment);
+}));
+
+app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => {
   const payment = await prisma.payment.findUnique({
     where: { id: req.params.id },
     include: { association: true, invoice: true, flat: { include: { owners: true } } },
   });
   if (!payment || payment.associationId !== req.user.associationId) return res.status(404).json({ error: 'Not found' });
-  if (!['ADMIN', 'PRESIDENT', 'TREASURER'].includes(req.user.role) && payment.flatId !== req.user.flatId) {
+  if (!FINANCE_ROLES.includes(req.user.role) && payment.flatId !== req.user.flatId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -511,246 +867,507 @@ app.get('/api/payments/:id/pdf', authenticate, async (req, res) => {
   doc.font('Helvetica').fontSize(10);
   doc.text(`Received with thanks from: ${payment.flat.owners[0]?.name || 'Member'} (Flat ${payment.flat.flatNumber})`, 45, 150);
   doc.text(`Against Invoice: ${payment.invoice.invoiceNo} (${payment.invoice.billingMonth})`, 45, 170);
-  doc.text(`Payment Mode: ${payment.mode}   |   Transaction Ref: ${payment.transactionId || '-'}`, 45, 190);
+  doc.text(`Payment Mode: ${payment.mode}   |   UTR / Ref: ${payment.transactionId || '-'}`, 45, 190);
+  if (payment.verifiedBy) doc.text(`Verified By: ${payment.verifiedBy}`, 45, 207);
 
-  doc.rect(45, 220, 320, 50).fill('#ecfdf5');
-  doc.fillColor('#065f46').fontSize(14).font('Helvetica-Bold').text(`Amount Received: Rs. ${payment.amount.toLocaleString('en-IN')}`, 60, 238);
+  doc.rect(45, 230, 320, 48).fill('#ecfdf5');
+  doc.fillColor('#065f46').fontSize(14).font('Helvetica-Bold').text(`Amount Received: Rs. ${payment.amount.toLocaleString('en-IN')}`, 60, 247);
 
   doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 445, 185, { width: 95 });
   doc.fillColor('#64748b').fontSize(7).font('Helvetica').text('Scan to Verify Receipt', 445, 285, { width: 95, align: 'center' });
 
   doc.fontSize(8).fillColor('#94a3b8').text('Authorized Digital Receipt — Valid without signature', 45, 345);
   doc.end();
-});
+}));
 
-// --- Accounting ---
-app.get('/api/accounting', authenticate, allowRoles('ADMIN', 'PRESIDENT', 'TREASURER'), async (req, res) => {
+// ==========================
+// ACCOUNTING, REPORTS & AUDIT LOGS
+// ==========================
+app.get('/api/accounting', authenticate, allowRoles(...FINANCE_ROLES, 'SECRETARY'), asyncHandler(async (req, res) => {
   const { associationId } = req.user;
   const [expenses, journals] = await Promise.all([
     prisma.expense.findMany({ where: { associationId }, orderBy: { expenseDate: 'desc' } }),
-    prisma.journalEntry.findMany({ where: { associationId }, orderBy: { date: 'desc' }, take: 50 }),
+    prisma.journalEntry.findMany({ where: { associationId }, orderBy: { date: 'desc' }, take: 100 }),
   ]);
   res.json({ expenses, journals });
-});
+}));
 
-app.post('/api/expenses', authenticate, allowRoles('ADMIN', 'TREASURER'), async (req, res) => {
-  const { category, vendorName, description, amount, mode } = req.body;
+app.post('/api/expenses', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    category: z.string().min(2),
+    vendorName: z.string().min(2),
+    description: z.string().min(2),
+    amount: z.coerce.number().positive(),
+    mode: z.enum(['BANK', 'UPI', 'CASH']).default('BANK'),
+    voucherNo: z.string().optional().nullable(),
+  });
+  const d = schema.parse(req.body);
   const { associationId } = req.user;
-  const expAmount = Number(amount);
 
+  const assoc = await prisma.association.findUnique({ where: { id: associationId } });
   const [expense] = await prisma.$transaction([
-    prisma.expense.create({ data: { category, vendorName, description, amount: expAmount, mode, associationId } }),
+    prisma.expense.create({ data: { ...d, voucherNo: d.voucherNo || null, associationId } }),
     prisma.journalEntry.create({
       data: {
-        description: `Expense: ${category} (${vendorName})`,
-        debitAccount: `${category} Expense`,
-        creditAccount: mode === 'CASH' ? 'Cash in Hand' : 'SBI Association Bank A/c',
-        amount: expAmount, refType: 'EXPENSE', associationId,
+        description: `Expense: ${d.category} (${d.vendorName})`,
+        debitAccount: `${d.category} Expense`,
+        creditAccount: d.mode === 'CASH' ? 'Cash in Hand' : assoc.bankAccountName,
+        amount: d.amount,
+        refType: 'EXPENSE',
+        associationId,
       },
     }),
   ]);
+  await logAudit(req, { action: 'RECORD_EXPENSE', entityType: 'Expense', entityId: expense.id, details: `${d.category} Rs.${d.amount}` });
   res.status(201).json(expense);
-});
+}));
 
-// --- Complaints, Notices, Visitors ---
-app.get('/api/complaints', authenticate, async (req, res) => {
+app.get('/api/reports/defaulters', authenticate, allowRoles(...FINANCE_ROLES, 'SECRETARY'), asyncHandler(async (req, res) => {
+  const invoices = await prisma.invoice.findMany({
+    where: { associationId: req.user.associationId, status: { not: 'PAID' } },
+    include: { flat: { include: { owners: true } } },
+    orderBy: { dueDate: 'asc' },
+  });
+  res.json(
+    invoices.map((i) => ({
+      invoiceNo: i.invoiceNo,
+      billingMonth: i.billingMonth,
+      flatNumber: i.flat.flatNumber,
+      ownerName: i.flat.owners[0]?.name || '-',
+      mobile: i.flat.owners[0]?.mobile || '-',
+      totalAmount: i.totalAmount,
+      paidAmount: i.paidAmount,
+      dueAmount: i.totalAmount - i.paidAmount,
+      dueDate: i.dueDate,
+    }))
+  );
+}));
+
+app.get('/api/reports/export-ledger', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const journals = await prisma.journalEntry.findMany({
+    where: { associationId: req.user.associationId },
+    orderBy: { date: 'desc' },
+  });
+  const header = ['Date', 'Type', 'Description', 'Debit Account', 'Credit Account', 'Amount (INR)'].join(',');
+  const rows = journals.map((j) =>
+    [
+      csvCell(new Date(j.date).toISOString().slice(0, 10)),
+      csvCell(j.refType),
+      csvCell(j.description),
+      csvCell(j.debitAccount),
+      csvCell(j.creditAccount),
+      csvCell(j.amount),
+    ].join(',')
+  );
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename="General-Ledger.csv"');
+  res.send([header, ...rows].join('\n'));
+}));
+
+app.get('/api/audit-logs', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
+  const logs = await prisma.auditLog.findMany({
+    where: { associationId: req.user.associationId },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+  res.json(logs);
+}));
+
+// ==========================
+// COMPLAINTS, NOTICES & VISITORS (TENANT-ISOLATED)
+// ==========================
+app.get('/api/complaints', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
-  const where = ['ADMIN', 'PRESIDENT'].includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
+  const where = MANAGER_ROLES.includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
   res.json(await prisma.complaint.findMany({ where, include: { flat: true }, orderBy: { createdAt: 'desc' } }));
-});
+}));
 
-app.post('/api/complaints', authenticate, async (req, res) => {
-  const { category, title, description, priority, flatId } = req.body;
-  const targetFlatId = req.user.flatId || flatId;
+app.post('/api/complaints', authenticate, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    category: z.string().min(2),
+    title: z.string().min(3),
+    description: z.string().min(3),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+    flatId: z.string().optional(),
+  });
+  const d = schema.parse(req.body);
+  const targetFlatId = req.user.flatId || d.flatId;
   if (!targetFlatId) return res.status(400).json({ error: 'Flat is required' });
-  res.status(201).json(await prisma.complaint.create({
-    data: { ticketNo: `CMP-${Date.now().toString().slice(-4)}`, category, title, description, priority: priority || 'MEDIUM', flatId: targetFlatId, associationId: req.user.associationId },
-  }));
-});
 
-app.patch('/api/complaints/:id', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  const { status, assignedTo } = req.body;
-  res.json(await prisma.complaint.update({ where: { id: req.params.id }, data: { ...(status && { status }), ...(assignedTo && { assignedTo }) } }));
-});
+  const flat = await prisma.flat.findFirst({ where: { id: targetFlatId, associationId: req.user.associationId } });
+  if (!flat) return res.status(403).json({ error: 'Invalid flat for your society' });
 
-app.get('/api/notices', authenticate, async (req, res) => {
+  res.status(201).json(
+    await prisma.complaint.create({
+      data: {
+        ticketNo: `CMP-${Date.now().toString().slice(-4)}`,
+        category: d.category,
+        title: d.title,
+        description: d.description,
+        priority: d.priority,
+        flatId: flat.id,
+        associationId: req.user.associationId,
+      },
+    })
+  );
+}));
+
+app.patch('/api/complaints/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const existing = await prisma.complaint.findFirst({
+    where: { id: req.params.id, associationId: req.user.associationId },
+  });
+  if (!existing) return res.status(404).json({ error: 'Complaint not found' });
+
+  const schema = z.object({
+    status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED']).optional(),
+    assignedTo: z.string().optional().nullable(),
+    resolutionNote: z.string().optional().nullable(),
+  });
+  const data = schema.parse(req.body);
+  res.json(await prisma.complaint.update({ where: { id: existing.id }, data }));
+}));
+
+app.get('/api/notices', authenticate, asyncHandler(async (req, res) => {
   res.json(await prisma.notice.findMany({ where: { associationId: req.user.associationId }, orderBy: { createdAt: 'desc' } }));
-});
+}));
 
-app.post('/api/notices', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  const { title, category, message } = req.body;
-  res.status(201).json(await prisma.notice.create({ data: { title, category, message, associationId: req.user.associationId } }));
-});
+app.post('/api/notices', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({ title: z.string().min(2), category: z.string().min(2), message: z.string().min(2) });
+  const d = schema.parse(req.body);
+  res.status(201).json(await prisma.notice.create({ data: { ...d, associationId: req.user.associationId } }));
+}));
 
-app.get('/api/visitors', authenticate, async (req, res) => {
+app.get('/api/visitors', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
-  const where = ['ADMIN', 'SECURITY'].includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
-  res.json(await prisma.visitor.findMany({ where, include: { flat: true }, orderBy: { checkInAt: 'desc' } }));
-});
+  const where = ['ADMIN', 'PRESIDENT', 'SECRETARY', 'SECURITY'].includes(role)
+    ? { associationId }
+    : { associationId, flatId: flatId || 'none' };
+  res.json(await prisma.visitor.findMany({ where, include: { flat: true }, orderBy: { checkInAt: 'desc' }, take: 100 }));
+}));
 
-app.post('/api/visitors', authenticate, allowRoles('ADMIN', 'SECURITY'), async (req, res) => {
-  const { name, phone, purpose, flatId } = req.body;
-  res.status(201).json(await prisma.visitor.create({ data: { name, phone, purpose, flatId, associationId: req.user.associationId } }));
-});
+app.post('/api/visitors', authenticate, allowRoles('ADMIN', 'SECRETARY', 'SECURITY'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().min(2),
+    phone: z.string().min(8),
+    purpose: z.string().min(2),
+    vehicleNo: z.string().optional().nullable(),
+    flatId: z.string().min(1),
+  });
+  const d = schema.parse(req.body);
 
-app.patch('/api/visitors/:id', authenticate, async (req, res) => {
-  const { status } = req.body;
-  res.json(await prisma.visitor.update({ where: { id: req.params.id }, data: { status, ...(status === 'CHECKED_OUT' && { checkOutAt: new Date() }) } }));
-});
+  const flat = await prisma.flat.findFirst({ where: { id: d.flatId, associationId: req.user.associationId } });
+  if (!flat) return res.status(403).json({ error: 'Flat does not belong to your society' });
 
-// --- AGM Online Voting & Poll System (1 Flat = 1 Vote Bye-law) ---
-app.get('/api/polls', authenticate, async (req, res) => {
+  res.status(201).json(await prisma.visitor.create({ data: { ...d, associationId: req.user.associationId } }));
+}));
+
+app.patch('/api/visitors/:id', authenticate, asyncHandler(async (req, res) => {
+  const schema = z.object({ status: z.enum(['APPROVED', 'REJECTED', 'CHECKED_OUT']) });
+  const { status } = schema.parse(req.body);
+
+  const visitor = await prisma.visitor.findFirst({
+    where: { id: req.params.id, associationId: req.user.associationId },
+  });
+  if (!visitor) return res.status(404).json({ error: 'Visitor entry not found' });
+
+  const isGateOrAdmin = ['ADMIN', 'SECRETARY', 'SECURITY'].includes(req.user.role);
+  const isFlatResident = req.user.flatId && req.user.flatId === visitor.flatId;
+
+  if (status === 'CHECKED_OUT' && !isGateOrAdmin) {
+    return res.status(403).json({ error: 'Only Security or Admin can mark check-out' });
+  }
+  if ((status === 'APPROVED' || status === 'REJECTED') && !isFlatResident && !['ADMIN', 'SECRETARY'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only the flat resident or Admin can approve/reject visitors' });
+  }
+
+  res.json(
+    await prisma.visitor.update({
+      where: { id: visitor.id },
+      data: { status, ...(status === 'CHECKED_OUT' && { checkOutAt: new Date() }) },
+    })
+  );
+}));
+
+// ==========================
+// AGM POLLS & DOCUMENT VAULT (TENANT-ISOLATED)
+// ==========================
+app.get('/api/polls', authenticate, asyncHandler(async (req, res) => {
   const { associationId, flatId } = req.user;
   const polls = await prisma.poll.findMany({
     where: { associationId },
     include: { options: { include: { _count: { select: { votes: true } } } }, votes: true },
     orderBy: { createdAt: 'desc' },
   });
-  const formatted = polls.map((p) => {
-    const myVote = flatId ? p.votes.find((v) => v.flatId === flatId) : null;
-    return {
-      id: p.id, title: p.title, description: p.description, meetingType: p.meetingType,
-      status: p.status, endsAt: p.endsAt, totalVotes: p.votes.length,
-      myVoteOptionId: myVote?.optionId || null,
-      options: p.options.map((o) => ({ id: o.id, label: o.label, voteCount: o._count.votes })),
-    };
-  });
-  res.json(formatted);
-});
+  res.json(
+    polls.map((p) => {
+      const myVote = flatId ? p.votes.find((v) => v.flatId === flatId) : null;
+      return {
+        id: p.id, title: p.title, description: p.description, meetingType: p.meetingType,
+        status: p.status, endsAt: p.endsAt, totalVotes: p.votes.length,
+        myVoteOptionId: myVote?.optionId || null,
+        options: p.options.map((o) => ({ id: o.id, label: o.label, voteCount: o._count.votes })),
+      };
+    })
+  );
+}));
 
-app.post('/api/polls', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  const { title, description, meetingType, options, daysOpen = 7 } = req.body;
-  if (!Array.isArray(options) || options.length < 2) return res.status(400).json({ error: 'At least 2 options required' });
+app.post('/api/polls', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(3),
+    description: z.string().min(3),
+    meetingType: z.enum(['AGM', 'COMMITTEE', 'GENERAL']).default('AGM'),
+    options: z.array(z.string().min(1)).min(2),
+    daysOpen: z.coerce.number().int().min(1).max(60).default(7),
+  });
+  const d = schema.parse(req.body);
   const poll = await prisma.poll.create({
     data: {
-      title, description, meetingType: meetingType || 'AGM',
-      endsAt: new Date(Date.now() + Number(daysOpen) * 86400000),
+      title: d.title, description: d.description, meetingType: d.meetingType,
+      endsAt: new Date(Date.now() + d.daysOpen * 86400000),
       associationId: req.user.associationId,
-      options: { create: options.map((label) => ({ label })) },
+      options: { create: d.options.map((label) => ({ label })) },
     },
   });
   res.status(201).json(poll);
-});
+}));
 
-app.post('/api/polls/:id/vote', authenticate, async (req, res) => {
-  const { optionId } = req.body;
-  const { flatId, id: userId, role } = req.user;
-  if (!flatId) return res.status(400).json({ error: 'Only Flat Owners/Members linked to a flat can cast a vote.' });
+app.post('/api/polls/:id/vote', authenticate, asyncHandler(async (req, res) => {
+  const { optionId } = z.object({ optionId: z.string().min(1) }).parse(req.body);
+  const { flatId, id: userId, role, associationId } = req.user;
+
+  if (!flatId) return res.status(400).json({ error: 'Only Flat Owners linked to a flat can vote.' });
   if (role === 'TENANT') return res.status(403).json({ error: 'Under RWA Bye-laws, only Flat Owners can vote in AGM Polls.' });
 
-  const poll = await prisma.poll.findUnique({ where: { id: req.params.id } });
-  if (!poll || poll.status !== 'ACTIVE') return res.status(400).json({ error: 'Poll is closed' });
+  const poll = await prisma.poll.findFirst({ where: { id: req.params.id, associationId } });
+  if (!poll || poll.status !== 'ACTIVE') return res.status(400).json({ error: 'Poll not found or closed' });
 
-  try {
-    const vote = await prisma.vote.create({ data: { pollId: poll.id, optionId, flatId, userId } });
-    res.status(201).json(vote);
-  } catch {
-    res.status(400).json({ error: 'Your flat has already voted in this poll (1 Flat = 1 Vote).' });
-  }
-});
+  const option = await prisma.pollOption.findFirst({ where: { id: optionId, pollId: poll.id } });
+  if (!option) return res.status(400).json({ error: 'Invalid option for this poll' });
 
-app.patch('/api/polls/:id/close', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  res.json(await prisma.poll.update({ where: { id: req.params.id }, data: { status: 'CLOSED' } }));
-});
+  const vote = await prisma.vote.create({ data: { pollId: poll.id, optionId, flatId, userId } });
+  res.status(201).json(vote);
+}));
 
-// --- Document Vault ---
-app.get('/api/documents', authenticate, async (req, res) => {
+app.patch('/api/polls/:id/close', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const poll = await prisma.poll.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
+  if (!poll) return res.status(404).json({ error: 'Poll not found' });
+  res.json(await prisma.poll.update({ where: { id: poll.id }, data: { status: 'CLOSED' } }));
+}));
+
+app.get('/api/documents', authenticate, asyncHandler(async (req, res) => {
   const docs = await prisma.document.findMany({
     where: { associationId: req.user.associationId },
     select: { id: true, title: true, category: true, fileName: true, mimeType: true, externalUrl: true, uploadedBy: true, createdAt: true, fileData: true },
     orderBy: { createdAt: 'desc' },
   });
   res.json(docs.map(({ fileData, ...rest }) => ({ ...rest, hasFile: Boolean(fileData) })));
-});
+}));
 
-app.post('/api/documents', authenticate, allowRoles('ADMIN', 'PRESIDENT', 'TREASURER'), async (req, res) => {
-  const { title, category, fileName, mimeType, fileData, externalUrl } = req.body;
-  if (fileData && fileData.length > 2200000) return res.status(400).json({ error: 'File must be under 1.5 MB' });
+app.post('/api/documents', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(2),
+    category: z.string().min(2),
+    fileName: z.string().optional().nullable(),
+    mimeType: z.string().optional().nullable(),
+    fileData: z.string().optional().nullable(),
+    externalUrl: z.string().url().optional().nullable().or(z.literal('')),
+  });
+  const d = schema.parse(req.body);
+  if (d.fileData && d.fileData.length > 2200000) return res.status(400).json({ error: 'File must be under 1.5 MB' });
+
   const doc = await prisma.document.create({
     data: {
-      title, category, fileName, mimeType, fileData, externalUrl,
-      uploadedBy: req.user.name, associationId: req.user.associationId,
+      title: d.title, category: d.category, fileName: d.fileName || null,
+      mimeType: d.mimeType || null, fileData: d.fileData || null,
+      externalUrl: d.externalUrl || null, uploadedBy: req.user.name,
+      associationId: req.user.associationId,
     },
   });
   res.status(201).json({ id: doc.id, title: doc.title });
-});
+}));
 
-app.get('/api/documents/:id/download', authenticate, async (req, res) => {
-  const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
-  if (!doc || doc.associationId !== req.user.associationId || !doc.fileData) return res.status(404).json({ error: 'File not found' });
+app.get('/api/documents/:id/download', authenticate, asyncHandler(async (req, res) => {
+  const doc = await prisma.document.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
+  if (!doc || !doc.fileData) return res.status(404).json({ error: 'File not found' });
   const base64Part = doc.fileData.includes(',') ? doc.fileData.split(',')[1] : doc.fileData;
-  const buffer = Buffer.from(base64Part, 'base64');
   res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
   res.setHeader('Content-Disposition', `attachment; filename="${doc.fileName || 'document'}"`);
-  res.send(buffer);
-});
+  res.send(Buffer.from(base64Part, 'base64'));
+}));
 
-app.delete('/api/documents/:id', authenticate, allowRoles('ADMIN', 'PRESIDENT'), async (req, res) => {
-  await prisma.document.delete({ where: { id: req.params.id } });
+app.delete('/api/documents/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const doc = await prisma.document.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
+  if (!doc) return res.status(404).json({ error: 'Document not found' });
+  await prisma.document.delete({ where: { id: doc.id } });
   res.json({ deleted: true });
-});
+}));
 
-// --- Multi-Apartment Super Admin Panel ---
-app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), async (req, res) => {
+// ==========================
+// STAFF & VENDOR MANAGEMENT
+// ==========================
+app.get('/api/staff', authenticate, allowRoles(...ADMIN_ROLES), asyncHandler(async (req, res) => {
+  res.json(await prisma.staff.findMany({ where: { associationId: req.user.associationId }, orderBy: { createdAt: 'desc' } }));
+}));
+
+app.post('/api/staff', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().min(2),
+    phone: z.string().min(8),
+    role: z.string().min(2),
+    monthlySalary: z.coerce.number().min(0),
+    shift: z.string().optional().nullable(),
+  });
+  const d = schema.parse(req.body);
+  res.status(201).json(await prisma.staff.create({ data: { ...d, associationId: req.user.associationId } }));
+}));
+
+app.delete('/api/staff/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
+  const s = await prisma.staff.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
+  if (!s) return res.status(404).json({ error: 'Staff not found' });
+  await prisma.staff.delete({ where: { id: s.id } });
+  res.json({ deleted: true });
+}));
+
+app.get('/api/vendors', authenticate, allowRoles(...ADMIN_ROLES), asyncHandler(async (req, res) => {
+  res.json(await prisma.vendor.findMany({ where: { associationId: req.user.associationId }, orderBy: { createdAt: 'desc' } }));
+}));
+
+app.post('/api/vendors', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    companyName: z.string().min(2),
+    serviceType: z.string().min(2),
+    contactPerson: z.string().min(2),
+    phone: z.string().min(8),
+    amcAmount: z.coerce.number().min(0).default(0),
+    contractEnd: z.string().optional().nullable(),
+  });
+  const d = schema.parse(req.body);
+  res.status(201).json(
+    await prisma.vendor.create({
+      data: {
+        ...d,
+        contractEnd: d.contractEnd ? new Date(d.contractEnd) : null,
+        associationId: req.user.associationId,
+      },
+    })
+  );
+}));
+
+// ==========================
+// MULTI-APARTMENT SUPER ADMIN PANEL
+// ==========================
+app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const societies = await prisma.association.findMany({
     include: { _count: { select: { flats: true, users: true, invoices: true } } },
     orderBy: { createdAt: 'desc' },
   });
   const totalFlats = societies.reduce((s, a) => s + a._count.flats, 0);
-  const activeCount = societies.filter((a) => a.isActive).length;
+  const activeSocieties = societies.filter((a) => a.isActive).length;
   const monthlyMrr = societies.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
-  res.json({ totalSocieties: societies.length, activeSocieties: activeCount, totalFlats, monthlyMrr, societies });
-});
+  res.json({ totalSocieties: societies.length, activeSocieties, totalFlats, monthlyMrr, societies });
+}));
 
-app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), async (req, res) => {
-  const { name, shortCode, address, upiId, ratePerSqFt, subscriptionPlan, monthlySaasFee, adminName, adminEmail, adminPhone, adminPassword } = req.body;
-  try {
-    const hash = await bcrypt.hash(adminPassword || '123456', 10);
-    const assoc = await prisma.association.create({
-      data: {
-        name, shortCode: (shortCode || name.slice(0, 2)).toUpperCase(), address, upiId,
-        ratePerSqFt: Number(ratePerSqFt || 3), subscriptionPlan: subscriptionPlan || 'PRO',
-        monthlySaasFee: Number(monthlySaasFee || 2500),
-        users: {
-          create: { name: adminName, email: adminEmail, phone: adminPhone, passwordHash: hash, role: 'ADMIN' },
+app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().min(2),
+    shortCode: z.string().min(2).max(4).optional(),
+    address: z.string().min(3),
+    upiId: z.string().min(3),
+    ratePerSqFt: z.coerce.number().positive().default(3.0),
+    subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).default('PRO'),
+    monthlySaasFee: z.coerce.number().min(0).default(2500),
+    adminName: z.string().min(2),
+    adminEmail: z.string().email(),
+    adminPhone: z.string().min(8),
+    adminPassword: z.string().min(6),
+  });
+  const d = schema.parse(req.body);
+  const hash = await bcrypt.hash(d.adminPassword, 12);
+
+  const assoc = await prisma.association.create({
+    data: {
+      name: d.name.trim(),
+      shortCode: (d.shortCode || d.name.slice(0, 2)).toUpperCase(),
+      address: d.address.trim(),
+      upiId: d.upiId.trim(),
+      ratePerSqFt: d.ratePerSqFt,
+      subscriptionPlan: d.subscriptionPlan,
+      monthlySaasFee: d.monthlySaasFee,
+      users: {
+        create: {
+          name: d.adminName.trim(),
+          email: d.adminEmail.toLowerCase().trim(),
+          phone: d.adminPhone.trim(),
+          passwordHash: hash,
+          role: 'ADMIN',
+          mustChangePassword: true,
         },
       },
-    });
-    res.status(201).json(assoc);
-  } catch {
-    res.status(400).json({ error: 'Admin email already exists or invalid data' });
-  }
-});
-
-app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), async (req, res) => {
-  const { isActive, subscriptionPlan, monthlySaasFee } = req.body;
-  const updated = await prisma.association.update({
-    where: { id: req.params.id },
-    data: {
-      ...(typeof isActive === 'boolean' && { isActive }),
-      ...(subscriptionPlan && { subscriptionPlan }),
-      ...(monthlySaasFee !== undefined && { monthlySaasFee: Number(monthlySaasFee) }),
     },
   });
-  res.json(updated);
-});
+  await logAudit(req, { action: 'ONBOARD_SOCIETY', entityType: 'Association', entityId: assoc.id, details: assoc.name, associationId: assoc.id });
+  res.status(201).json(assoc);
+}));
 
-app.post('/api/superadmin/impersonate/:associationId', authenticate, allowRoles('SUPER_ADMIN'), async (req, res) => {
+app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    isActive: z.boolean().optional(),
+    subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).optional(),
+    monthlySaasFee: z.coerce.number().min(0).optional(),
+  });
+  const d = schema.parse(req.body);
+  const updated = await prisma.association.update({ where: { id: req.params.id }, data: d });
+  await logAudit(req, { action: 'UPDATE_SOCIETY_SAAS', entityType: 'Association', entityId: updated.id, associationId: updated.id });
+  res.json(updated);
+}));
+
+app.post('/api/superadmin/impersonate/:associationId', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const assoc = await prisma.association.findUnique({ where: { id: req.params.associationId } });
   if (!assoc) return res.status(404).json({ error: 'Society not found' });
 
   const token = jwt.sign(
-    { id: req.user.id, name: `${req.user.name} [Support]`, role: 'ADMIN', associationId: assoc.id, flatId: null },
+    {
+      id: req.user.id,
+      name: `${req.user.name} [Support]`,
+      role: 'ADMIN',
+      associationId: assoc.id,
+      flatId: null,
+      impersonatedBySuperAdmin: true,
+    },
     JWT_SECRET,
     { expiresIn: '2h' }
   );
+  await logAudit(req, { action: 'SUPERADMIN_IMPERSONATE', entityType: 'Association', entityId: assoc.id, associationId: assoc.id });
   res.json({
     token,
     user: { id: req.user.id, name: `${req.user.name} [Managing ${assoc.shortCode}]`, role: 'ADMIN', association: assoc },
   });
+}));
+
+// ==========================
+// GLOBAL ERROR HANDLER
+// ==========================
+app.use((err, req, res, next) => {
+  if (err instanceof z.ZodError) {
+    return res.status(400).json({ error: err.errors[0]?.message || 'Validation failed' });
+  }
+  if (err.code === 'P2002') {
+    return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or UTR) already exists.' });
+  }
+  if (err.code === 'P2025') {
+    return res.status(404).json({ error: 'Record not found.' });
+  }
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  console.error('Unhandled Error:', err);
+  res.status(500).json({ error: IS_PROD ? 'Internal server error' : err.message });
 });
 
-// --- Start ---
-seedIfEmpty()
-  .then(() => app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`)))
-  .catch((err) => { console.error(err); process.exit(1); });
+// --- Start Server ---
+bootstrapDatabase()
+  .then(() => app.listen(PORT, () => console.log(`Production server running on port ${PORT}`)))
+  .catch((err) => {
+    console.error('Startup failed:', err);
+    process.exit(1);
+  });
