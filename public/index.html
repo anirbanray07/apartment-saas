@@ -10,35 +10,38 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
 
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
   <!-- LOGIN VIEW -->
   <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-indigo-600 text-white text-2xl font-bold mb-3">GV</div>
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-indigo-600 text-white text-2xl font-bold mb-3">RWA</div>
         <h1 class="text-2xl font-bold text-slate-900">Apartment SaaS Portal</h1>
         <p class="text-sm text-slate-500">Multi-Society Management & Indian RWA Accounting</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email</label>
-          <input id="loginEmail" type="email" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="admin@greenvalley.in" />
+          <input id="loginEmail" type="email" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="name@society.in" />
         </div>
         <div>
           <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Password</label>
-          <input id="loginPassword" type="password" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="123456" />
+          <input id="loginPassword" type="password" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••" />
         </div>
-        <p id="loginError" class="text-red-500 text-sm hidden"></p>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition">Sign In</button>
+        <p id="loginError" class="text-red-600 text-sm hidden bg-red-50 p-2 rounded-lg"></p>
+        <button id="loginBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition">Sign In</button>
       </form>
-      <div class="mt-6 pt-5 border-t">
-        <p class="text-xs text-center text-slate-400 font-semibold uppercase mb-3">1-Click Demo Logins (Pass: 123456)</p>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <button onclick="quickLogin('admin@greenvalley.in')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 py-2 px-2 rounded-lg font-medium">Society Admin</button>
-          <button onclick="quickLogin('rahul@greenvalley.in')" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 py-2 px-2 rounded-lg font-medium">Owner (A-101)</button>
-          <button onclick="quickLogin('security@greenvalley.in')" class="bg-amber-50 text-amber-700 hover:bg-amber-100 py-2 px-2 rounded-lg font-medium">Security Gate</button>
-          <button onclick="quickLogin('superadmin@saas.in')" class="bg-purple-50 text-purple-700 hover:bg-purple-100 py-2 px-2 rounded-lg font-medium">SaaS Super Admin</button>
+      <details class="mt-6 pt-4 border-t text-xs text-slate-500">
+        <summary class="cursor-pointer text-center font-semibold uppercase text-slate-400 hover:text-slate-600">Demo Quick-Fill (Only if Demo Seed Enabled)</summary>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" onclick="quickLogin('admin@greenvalley.in')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 py-2 px-2 rounded-lg font-medium">Society Admin</button>
+          <button type="button" onclick="quickLogin('rahul@greenvalley.in')" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 py-2 px-2 rounded-lg font-medium">Owner (A-101)</button>
+          <button type="button" onclick="quickLogin('security@greenvalley.in')" class="bg-amber-50 text-amber-700 hover:bg-amber-100 py-2 px-2 rounded-lg font-medium">Security Gate</button>
+          <button type="button" onclick="quickLogin('superadmin@saas.in')" class="bg-purple-50 text-purple-700 hover:bg-purple-100 py-2 px-2 rounded-lg font-medium">SaaS Super Admin</button>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 
@@ -50,16 +53,24 @@
         <span id="userRoleBadge" class="inline-block mt-1 text-[11px] bg-indigo-600 px-2 py-0.5 rounded-full text-white font-medium">ROLE</span>
       </div>
       <nav id="navMenu" class="flex-1 p-3 space-y-1 overflow-x-auto flex md:block gap-2"></nav>
-      <div class="p-4 border-t border-slate-800 flex items-center justify-between gap-2">
+      <div class="p-4 border-t border-slate-800 space-y-2">
         <div class="text-xs truncate">
           <p id="userNameDisplay" class="font-semibold text-white truncate"></p>
           <p id="userFlatDisplay" class="text-slate-400"></p>
         </div>
-        <button onclick="logout()" class="text-xs bg-slate-800 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg transition">Logout</button>
+        <div class="flex gap-2">
+          <button onclick="toggleModal('passwordModal', true)" class="flex-1 text-xs bg-slate-800 hover:bg-indigo-600 text-slate-200 px-2.5 py-1.5 rounded-lg transition">Password</button>
+          <button onclick="logout()" class="flex-1 text-xs bg-slate-800 hover:bg-red-600 text-white px-2.5 py-1.5 rounded-lg transition">Logout</button>
+        </div>
       </div>
     </aside>
 
     <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+      <div id="mustChangePwdBanner" class="hidden mb-6 bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-sm">
+        <span><strong>Security Notice:</strong> You are using a temporary password. Please change your password now.</span>
+        <button onclick="toggleModal('passwordModal', true)" class="bg-amber-600 text-white px-3 py-1 rounded-lg text-xs font-semibold">Change Password</button>
+      </div>
+
       <!-- SUPER ADMIN PANEL -->
       <section id="tab-superadmin" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
@@ -82,9 +93,9 @@
 
       <!-- DASHBOARD -->
       <section id="tab-dashboard" class="tab-section hidden space-y-6">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap justify-between items-center gap-2">
           <h1 class="text-2xl font-bold text-slate-900">Association Overview</h1>
-          <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">FY 2026–27 (INR ₹)</span>
+          <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">Indian RWA Portal (INR ₹)</span>
         </div>
         <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -103,7 +114,7 @@
       <section id="tab-flats" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <h1 class="text-2xl font-bold">Building, Owners & Residents</h1>
-          <button onclick="toggleModal('flatModal', true)" class="admin-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Add Flat</button>
+          <button onclick="toggleModal('flatModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Add Flat</button>
         </div>
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -115,37 +126,72 @@
         </div>
       </section>
 
-      <!-- BILLING & PDF -->
+      <!-- BILLING & UTR VERIFICATION -->
       <section id="tab-billing" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">Maintenance Billing, PDF & UPI</h1>
-            <p class="text-xs text-slate-500">Download branded PDF Invoices with UPI QR & Payment Receipts</p>
+            <h1 class="text-2xl font-bold">Maintenance Billing, PDF & UPI Verification</h1>
+            <p class="text-xs text-slate-500">Pay via UPI QR & submit UTR for Treasurer verification</p>
           </div>
-          <div class="admin-only flex gap-2">
+          <div class="finance-only flex flex-wrap items-center gap-2">
             <input id="billMonthInput" type="month" value="2027-01" class="border rounded-lg px-3 py-1.5 text-sm bg-white" />
-            <button onclick="generateMonthlyBills()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Generate Bills</button>
+            <label class="flex items-center gap-1 text-xs bg-white border px-2.5 py-1.5 rounded-lg cursor-pointer">
+              <input id="applyLateFeeChk" type="checkbox" /> Apply Late Fee
+            </label>
+            <button onclick="generateMonthlyBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Generate Bills</button>
           </div>
         </div>
+
+        <!-- UTR VERIFICATION QUEUE (FINANCE / OWNER CLAIMS) -->
+        <div id="claimsSection" class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-slate-800">UPI / Bank UTR Verification Queue</h3>
+            <span id="pendingClaimsBadge" class="text-xs bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-semibold">0 Pending</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
+                <tr><th class="p-2.5">Flat / Invoice</th><th class="p-2.5">Mode & UTR Ref</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5">Action</th></tr>
+              </thead>
+              <tbody id="claimsTable" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- INVOICES TABLE -->
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Invoice</th><th class="p-3">Flat</th><th class="p-3">Base + GST</th><th class="p-3">Total / Paid</th><th class="p-3">Status</th><th class="p-3">Actions & PDF</th></tr>
+              <tr><th class="p-3">Invoice</th><th class="p-3">Flat</th><th class="p-3">Breakup</th><th class="p-3">Total / Paid</th><th class="p-3">Status</th><th class="p-3">Actions & PDF</th></tr>
             </thead>
             <tbody id="invoicesTable" class="divide-y"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- ACCOUNTING -->
+      <!-- ACCOUNTING, REPORTS & SETTINGS -->
       <section id="tab-accounting" class="tab-section hidden space-y-6">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">Double-Entry Accounting & Expenses</h1>
-            <p class="text-xs text-slate-500">Accrual Invoices & Cash Receipts tracked in separate General Ledger accounts</p>
+            <h1 class="text-2xl font-bold">Accounting, Defaulters & Society Settings</h1>
+            <p class="text-xs text-slate-500">Double-Entry General Ledger, Defaulter Reminders & Audit Trail</p>
           </div>
-          <button onclick="toggleModal('expenseModal', true)" class="admin-only bg-rose-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Record Expense</button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openSettingsModal()" class="border bg-white hover:bg-slate-50 px-3 py-2 rounded-lg text-sm font-medium">Billing & Bank Settings</button>
+            <button onclick="downloadAuthFile('/api/reports/export-ledger', 'General-Ledger.csv')" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-medium">Export Ledger CSV</button>
+            <button onclick="toggleModal('expenseModal', true)" class="finance-only bg-rose-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Record Expense</button>
+          </div>
         </div>
+
+        <!-- DEFAULTERS LIST -->
+        <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
+          <h3 class="font-semibold mb-3 text-rose-700">Pending Maintenance Defaulters</h3>
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Flat / Owner</th><th class="py-2">Month</th><th class="py-2">Due Amount</th><th class="py-2">Reminder</th></tr></thead>
+            <tbody id="defaultersTable" class="divide-y"></tbody>
+          </table>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
             <h3 class="font-semibold mb-3">Expense Register</h3>
@@ -162,6 +208,61 @@
             </table>
           </div>
         </div>
+
+        <!-- AUDIT LOGS -->
+        <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
+          <h3 class="font-semibold mb-3">Security Audit Trail (Latest 100 Actions)</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="uppercase text-slate-500 border-b"><tr><th class="py-2">Time</th><th class="py-2">Actor</th><th class="py-2">Action</th><th class="py-2">Details</th></tr></thead>
+            <tbody id="auditTable" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- USER MANAGEMENT -->
+      <section id="tab-users" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h1 class="text-2xl font-bold">User Accounts & Access Control</h1>
+            <p class="text-xs text-slate-500">Create logins for Owners, Tenants, Committee Members & Security Guards</p>
+          </div>
+          <button onclick="openUserModal()" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Create User Login</button>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
+              <tr><th class="p-3">Name / Email</th><th class="p-3">Role</th><th class="p-3">Flat</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr>
+            </thead>
+            <tbody id="usersTable" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STAFF & VENDORS -->
+      <section id="tab-staff" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h1 class="text-2xl font-bold">Staff & Vendor AMC Management</h1>
+          <div class="flex gap-2">
+            <button onclick="toggleModal('staffModal', true)" class="bg-indigo-600 text-white px-3 py-2 rounded-lg text-sm font-medium">+ Add Staff</button>
+            <button onclick="toggleModal('vendorModal', true)" class="bg-slate-800 text-white px-3 py-2 rounded-lg text-sm font-medium">+ Add Vendor AMC</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
+            <h3 class="font-semibold mb-3">Apartment Staff</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Name</th><th class="py-2">Role</th><th class="py-2">Salary</th><th class="py-2">Action</th></tr></thead>
+              <tbody id="staffTable" class="divide-y"></tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
+            <h3 class="font-semibold mb-3">External Vendors & AMC</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Company</th><th class="py-2">Service</th><th class="py-2">AMC Fee</th><th class="py-2">Contact</th></tr></thead>
+              <tbody id="vendorsTable" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- AGM VOTING & POLLS -->
@@ -171,7 +272,7 @@
             <h1 class="text-2xl font-bold">AGM Online Voting & Polls</h1>
             <p class="text-xs text-slate-500">Indian RWA Bye-law Compliant: 1 Flat = 1 Vote (Owners only)</p>
           </div>
-          <button onclick="toggleModal('pollModal', true)" class="admin-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Create AGM Poll</button>
+          <button onclick="toggleModal('pollModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Create AGM Poll</button>
         </div>
         <div id="pollsList" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
       </section>
@@ -183,7 +284,7 @@
             <h1 class="text-2xl font-bold">Society Document Vault</h1>
             <p class="text-xs text-slate-500">Bye-laws, AGM Minutes, Audit Reports & Insurance (Upload <=1.5MB or Link)</p>
           </div>
-          <button onclick="toggleModal('docModal', true)" class="admin-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Upload Document</button>
+          <button onclick="toggleModal('docModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Upload Document</button>
         </div>
         <div id="docsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
@@ -206,7 +307,7 @@
         <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Visitor</th><th class="p-3">Purpose</th><th class="p-3">Visiting Flat</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+              <tr><th class="p-3">Visitor</th><th class="p-3">Purpose / Vehicle</th><th class="p-3">Visiting Flat</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
             </thead>
             <tbody id="visitorsTable" class="divide-y"></tbody>
           </table>
@@ -217,7 +318,7 @@
       <section id="tab-notices" class="tab-section hidden space-y-6">
         <div class="flex justify-between items-center">
           <h1 class="text-2xl font-bold">Society Notice Board</h1>
-          <button onclick="toggleModal('noticeModal', true)" class="admin-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Publish Notice</button>
+          <button onclick="toggleModal('noticeModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Publish Notice</button>
         </div>
         <div id="noticesList" class="space-y-4"></div>
       </section>
@@ -225,32 +326,154 @@
   </div>
 
   <!-- MODALS -->
+  <!-- UPI & UTR CLAIM MODAL -->
   <div id="upiModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4">
-      <h3 class="text-lg font-bold">Pay Maintenance via UPI</h3>
-      <p id="upiInvoiceInfo" class="text-sm text-slate-600"></p>
+    <form onsubmit="submitUtrClaim(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold text-center">Pay via UPI & Submit UTR</h3>
+      <p id="upiInvoiceInfo" class="text-xs text-center text-slate-600 font-medium"></p>
       <div id="upiQrBox" class="flex justify-center p-3 bg-slate-50 rounded-xl border"></div>
-      <input id="upiTxnInput" type="text" placeholder="Enter UPI Ref / UTR No (Optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
-      <div class="flex gap-2">
-        <button onclick="toggleModal('upiModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button onclick="confirmPayment()" class="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-sm font-semibold">Confirm Paid</button>
+      <p class="text-[11px] text-center text-slate-500">1. Scan QR & complete payment in GPay/PhonePe/Paytm.<br>2. Enter the 12-digit UTR / Ref No below for Treasurer verification.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Amount Paid (₹)</label>
+          <input id="claimAmountInput" type="number" step="1" required class="w-full border rounded-lg px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Mode</label>
+          <select id="claimModeInput" class="w-full border rounded-lg px-2 py-1.5 text-sm">
+            <option value="UPI">UPI</option><option value="NEFT">NEFT</option><option value="IMPS">IMPS</option><option value="CHEQUE">CHEQUE</option>
+          </select>
+        </div>
       </div>
-    </div>
+      <input id="upiTxnInput" type="text" required minlength="6" placeholder="UTR / Transaction Ref No (Required)" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
+      <input id="claimRemarksInput" type="text" placeholder="Remarks (Optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="toggleModal('upiModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-sm font-semibold">Submit UTR</button>
+      </div>
+    </form>
   </div>
 
+  <!-- TREASURER CASH/CHEQUE DIRECT PAYMENT MODAL -->
+  <div id="cashModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitCashPayment(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Record Offline Payment</h3>
+      <p id="cashInvoiceInfo" class="text-xs text-slate-600"></p>
+      <input id="cashAmountInput" type="number" required class="w-full border rounded-lg p-2 text-sm" placeholder="Amount (₹)" />
+      <select id="cashModeInput" class="w-full border rounded-lg p-2 text-sm">
+        <option value="CASH">CASH</option><option value="CHEQUE">CHEQUE</option><option value="BANK">BANK TRANSFER</option>
+      </select>
+      <input id="cashRefInput" type="text" placeholder="Cheque No / Voucher Ref" class="w-full border rounded-lg p-2 text-sm" />
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('cashModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Receipt</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="passwordModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitChangePassword(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Change Your Password</h3>
+      <input name="currentPassword" type="password" placeholder="Current Password" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="newPassword" type="password" minlength="8" placeholder="New Password (min 8 chars)" required class="w-full border rounded-lg p-2 text-sm" />
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('passwordModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Update</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- CREATE USER MODAL -->
+  <div id="userModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitUser(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Create User Account</h3>
+      <input name="name" placeholder="Full Name" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="email" type="email" placeholder="Email Address" required class="w-full border rounded-lg p-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input name="phone" placeholder="Mobile Number" required class="border rounded-lg p-2 text-sm" />
+        <input name="password" type="text" placeholder="Temp Password (min 6)" required minlength="6" class="border rounded-lg p-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select name="role" class="border rounded-lg p-2 text-sm">
+          <option value="OWNER">OWNER</option><option value="TENANT">TENANT</option>
+          <option value="SECURITY">SECURITY</option><option value="TREASURER">TREASURER</option>
+          <option value="SECRETARY">SECRETARY</option><option value="ACCOUNTANT">ACCOUNTANT</option>
+          <option value="PRESIDENT">PRESIDENT</option><option value="ADMIN">ADMIN</option>
+        </select>
+        <select id="userFlatSelect" name="flatId" class="border rounded-lg p-2 text-sm"></select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('userModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Create User</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ASSOCIATION SETTINGS MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Billing & Bank Settings</h3>
+      <div><label class="text-xs text-slate-500">Society UPI ID</label><input id="setUpiId" name="upiId" required class="w-full border rounded-lg p-2 text-sm" /></div>
+      <div><label class="text-xs text-slate-500">Bank Account Name (for Ledger)</label><input id="setBankName" name="bankAccountName" required class="w-full border rounded-lg p-2 text-sm" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Billing Mode</label><select id="setBillingMode" name="billingMode" class="w-full border rounded-lg p-2 text-sm"><option value="PER_SQFT">Per Sq.Ft</option><option value="FIXED">Fixed Monthly</option></select></div>
+        <div><label class="text-xs text-slate-500">Rate / Sq.Ft (₹)</label><input id="setRate" name="ratePerSqFt" type="number" step="0.5" class="w-full border rounded-lg p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Fixed Monthly Fee (₹)</label><input id="setFixedFee" name="fixedMonthlyFee" type="number" class="w-full border rounded-lg p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Late Fee Penalty (₹)</label><input id="setLateFee" name="lateFeeAmount" type="number" class="w-full border rounded-lg p-2 text-sm" /></div>
+      </div>
+      <label class="flex items-center gap-2 text-sm"><input id="setGst" type="checkbox" /> Apply 18% GST on bills > ₹7,500</label>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('settingsModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Settings</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- STAFF & VENDOR MODALS -->
+  <div id="staffModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitStaff(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Add Society Staff</h3>
+      <input name="name" placeholder="Staff Name" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="phone" placeholder="Mobile" required class="w-full border rounded-lg p-2 text-sm" />
+      <select name="role" class="w-full border rounded-lg p-2 text-sm"><option>Security Guard</option><option>Housekeeping</option><option>Electrician</option><option>Plumber</option><option>Manager</option></select>
+      <div class="grid grid-cols-2 gap-2">
+        <input name="monthlySalary" type="number" placeholder="Salary (₹)" required class="border rounded-lg p-2 text-sm" />
+        <input name="shift" placeholder="Shift (Day/Night)" class="border rounded-lg p-2 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('staffModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+    </form>
+  </div>
+
+  <div id="vendorModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitVendor(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+      <h3 class="text-lg font-bold">Add Vendor / AMC</h3>
+      <input name="companyName" placeholder="Company Name" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="serviceType" placeholder="Service (Lift / CCTV / DG)" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="contactPerson" placeholder="Contact Person" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="phone" placeholder="Phone" required class="w-full border rounded-lg p-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input name="amcAmount" type="number" placeholder="AMC Amount (₹)" class="border rounded-lg p-2 text-sm" />
+        <input name="contractEnd" type="date" class="border rounded-lg p-2 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('vendorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-slate-800 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+    </form>
+  </div>
+
+  <!-- EXISTING MODALS (SOCIETY, POLL, DOC, FLAT, EXPENSE, COMPLAINT, VISITOR, NOTICE) -->
   <div id="societyModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto">
       <h3 class="text-lg font-bold">Onboard New Apartment Society</h3>
-      <input name="name" placeholder="Society Name (e.g. Lotus Residency)" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="name" placeholder="Society Name" required class="w-full border rounded-lg p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="shortCode" placeholder="Logo Code (LR)" maxlength="3" required class="border rounded-lg p-2 text-sm" />
-        <input name="ratePerSqFt" type="number" step="0.5" value="3.0" placeholder="Rate/SqFt" class="border rounded-lg p-2 text-sm" />
+        <input name="shortCode" placeholder="Logo Code (LR)" maxlength="4" required class="border rounded-lg p-2 text-sm" />
+        <input name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-lg p-2 text-sm" />
       </div>
       <input name="address" placeholder="Full Address" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="upiId" placeholder="Society UPI ID (lotus@sbi)" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="upiId" placeholder="Society UPI ID" required class="w-full border rounded-lg p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
         <select name="subscriptionPlan" class="border rounded-lg p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
-        <input name="monthlySaasFee" type="number" value="2500" placeholder="Monthly SaaS Fee (₹)" class="border rounded-lg p-2 text-sm" />
+        <input name="monthlySaasFee" type="number" value="2500" class="border rounded-lg p-2 text-sm" />
       </div>
       <hr />
       <p class="text-xs font-semibold text-slate-500 uppercase">Initial Society Admin Login</p>
@@ -258,12 +481,9 @@
       <input name="adminEmail" type="email" placeholder="Admin Email" required class="w-full border rounded-lg p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
         <input name="adminPhone" placeholder="Phone" required class="border rounded-lg p-2 text-sm" />
-        <input name="adminPassword" placeholder="Password (123456)" value="123456" required class="border rounded-lg p-2 text-sm" />
+        <input name="adminPassword" placeholder="Temp Password" required minlength="6" class="border rounded-lg p-2 text-sm" />
       </div>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg text-sm font-semibold">Create Society</button>
-      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg text-sm font-semibold">Create Society</button></div>
     </form>
   </div>
 
@@ -273,11 +493,8 @@
       <select name="meetingType" class="w-full border rounded-lg p-2 text-sm"><option value="AGM">AGM Resolution</option><option value="COMMITTEE">Executive Committee</option><option value="GENERAL">General Poll</option></select>
       <input name="title" placeholder="Poll Title" required class="w-full border rounded-lg p-2 text-sm" />
       <textarea name="description" placeholder="Proposal details..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <input name="optionsText" placeholder="Options (comma separated: Yes, No, Abstain)" value="Yes - Approve, No - Reject, Abstain" required class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('pollModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Launch Poll</button>
-      </div>
+      <input name="optionsText" value="Yes - Approve, No - Reject, Abstain" required class="w-full border rounded-lg p-2 text-sm" />
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('pollModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Launch Poll</button></div>
     </form>
   </div>
 
@@ -286,22 +503,13 @@
       <h3 class="text-lg font-bold">Upload to Document Vault</h3>
       <input id="docTitle" placeholder="Document Title" required class="w-full border rounded-lg p-2 text-sm" />
       <select id="docCategory" class="w-full border rounded-lg p-2 text-sm">
-        <option value="BYE_LAWS">Bye-Laws / Registration</option>
-        <option value="AGM_MINUTES">AGM Minutes</option>
-        <option value="AUDIT_REPORT">Audit Report</option>
-        <option value="INSURANCE">Insurance Policy</option>
-        <option value="VENDOR_AMC">Vendor AMC</option>
-        <option value="NOC">NOC / Ownership</option>
+        <option value="BYE_LAWS">Bye-Laws / Registration</option><option value="AGM_MINUTES">AGM Minutes</option>
+        <option value="AUDIT_REPORT">Audit Report</option><option value="INSURANCE">Insurance Policy</option>
+        <option value="VENDOR_AMC">Vendor AMC</option><option value="NOC">NOC / Ownership</option>
       </select>
-      <div>
-        <label class="block text-xs text-slate-500 mb-1">Upload PDF/Image (Max 1.5 MB)</label>
-        <input id="docFile" type="file" accept=".pdf,image/*" class="w-full text-xs border rounded-lg p-2" />
-      </div>
+      <div><label class="block text-xs text-slate-500 mb-1">Upload PDF/Image (Max 1.5 MB)</label><input id="docFile" type="file" accept=".pdf,image/*" class="w-full text-xs border rounded-lg p-2" /></div>
       <input id="docUrl" type="url" placeholder="OR Paste Google Drive / Cloud Link" class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('docModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Document</button>
-      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('docModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Document</button></div>
     </form>
   </div>
 
@@ -309,37 +517,31 @@
     <form onsubmit="submitFlat(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Add Flat & Owner</h3>
       <div class="grid grid-cols-2 gap-2">
-        <input name="tower" placeholder="Tower (C)" required class="border rounded-lg p-2 text-sm" />
+        <input name="tower" placeholder="Tower (A)" required class="border rounded-lg p-2 text-sm" />
         <input name="floor" type="number" placeholder="Floor (1)" required class="border rounded-lg p-2 text-sm" />
-        <input name="flatNumber" placeholder="Flat No (C-101)" required class="border rounded-lg p-2 text-sm" />
-        <select name="flatType" class="border rounded-lg p-2 text-sm"><option>1BHK</option><option selected>2BHK</option><option>3BHK</option></select>
+        <input name="flatNumber" placeholder="Flat No (A-101)" required class="border rounded-lg p-2 text-sm" />
+        <select name="flatType" class="border rounded-lg p-2 text-sm"><option>1BHK</option><option selected>2BHK</option><option>3BHK</option><option>4BHK</option></select>
         <input name="areaSqFt" type="number" placeholder="Area SqFt" required class="border rounded-lg p-2 text-sm" />
         <select name="occupancyStatus" class="border rounded-lg p-2 text-sm"><option value="OCCUPIED">OCCUPIED</option><option value="VACANT">VACANT</option></select>
       </div>
       <input name="ownerName" placeholder="Owner Full Name" required class="w-full border rounded-lg p-2 text-sm" />
       <input name="ownerMobile" placeholder="Mobile Number" required class="w-full border rounded-lg p-2 text-sm" />
       <input name="residentName" placeholder="Resident Name (if Tenant)" class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('flatModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button>
-      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('flatModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
     </form>
   </div>
 
   <div id="expenseModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <h3 class="text-lg font-bold">Record Expense</h3>
-      <input name="category" placeholder="Category" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="category" placeholder="Category (e.g. Electricity)" required class="w-full border rounded-lg p-2 text-sm" />
       <input name="vendorName" placeholder="Vendor Name" required class="w-full border rounded-lg p-2 text-sm" />
       <input name="description" placeholder="Description" required class="w-full border rounded-lg p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
         <input name="amount" type="number" placeholder="Amount (₹)" required class="border rounded-lg p-2 text-sm" />
         <select name="mode" class="border rounded-lg p-2 text-sm"><option value="BANK">BANK</option><option value="UPI">UPI</option><option value="CASH">CASH</option></select>
       </div>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('expenseModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-rose-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button>
-      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('expenseModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-rose-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
     </form>
   </div>
 
@@ -349,11 +551,8 @@
       <select name="category" class="w-full border rounded-lg p-2 text-sm"><option>Plumbing</option><option>Electricity</option><option>Lift</option><option>Cleaning</option><option>Security</option></select>
       <input name="title" placeholder="Issue Title" required class="w-full border rounded-lg p-2 text-sm" />
       <textarea name="description" placeholder="Describe issue..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <select id="complaintFlatSelect" name="flatId" class="admin-only w-full border rounded-lg p-2 text-sm"></select>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('complaintModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Submit</button>
-      </div>
+      <select id="complaintFlatSelect" name="flatId" class="manager-only w-full border rounded-lg p-2 text-sm"></select>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('complaintModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Submit</button></div>
     </form>
   </div>
 
@@ -362,12 +561,12 @@
       <h3 class="text-lg font-bold">Gate Visitor Entry</h3>
       <input name="name" placeholder="Visitor Name" required class="w-full border rounded-lg p-2 text-sm" />
       <input name="phone" placeholder="Mobile Number" required class="w-full border rounded-lg p-2 text-sm" />
-      <select name="purpose" class="w-full border rounded-lg p-2 text-sm"><option>Guest</option><option>Delivery</option><option>Cab</option><option>Maid</option></select>
-      <select id="visitorFlatSelect" name="flatId" required class="w-full border rounded-lg p-2 text-sm"></select>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('visitorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-amber-600 text-white py-2 rounded-lg text-sm font-semibold">Log Entry</button>
+      <div class="grid grid-cols-2 gap-2">
+        <select name="purpose" class="border rounded-lg p-2 text-sm"><option>Guest</option><option>Delivery</option><option>Cab</option><option>Maid</option></select>
+        <input name="vehicleNo" placeholder="Vehicle No (Optional)" class="border rounded-lg p-2 text-sm" />
       </div>
+      <select id="visitorFlatSelect" name="flatId" required class="w-full border rounded-lg p-2 text-sm"></select>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('visitorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-amber-600 text-white py-2 rounded-lg text-sm font-semibold">Log Entry</button></div>
     </form>
   </div>
 
@@ -377,10 +576,7 @@
       <input name="title" placeholder="Notice Title" required class="w-full border rounded-lg p-2 text-sm" />
       <select name="category" class="w-full border rounded-lg p-2 text-sm"><option>Maintenance</option><option>Meeting</option><option>Festival</option><option>Emergency</option></select>
       <textarea name="message" rows="3" placeholder="Notice details..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('noticeModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Publish</button>
-      </div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('noticeModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Publish</button></div>
     </form>
   </div>
 
@@ -388,32 +584,49 @@
     let token = localStorage.getItem('token');
     let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
     let activeInvoice = null;
+    let invoiceCache = {};
     let chartInstance = null;
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const color = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-indigo-600' : 'bg-emerald-600';
+      el.className = `${color} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto transition`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
 
     const api = async (url, options = {}) => {
       const res = await fetch(url, {
         ...options,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) },
       });
-      if (res.status === 401) { logout(); throw new Error('Session expired'); }
+      if (res.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Request failed');
       return data;
     };
 
     async function downloadAuthFile(url, filename) {
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) return alert('Failed to download file');
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      try {
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Failed to download file');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
-    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 
     function quickLogin(email) {
       document.getElementById('loginEmail').value = email;
@@ -447,30 +660,50 @@
       document.getElementById('loginView').classList.remove('hidden');
     }
 
+    async function submitChangePassword(e) {
+      e.preventDefault();
+      try {
+        const body = Object.fromEntries(new FormData(e.target));
+        await api('/api/auth/change-password', { method: 'POST', body: JSON.stringify(body) });
+        currentUser.mustChangePassword = false;
+        localStorage.setItem('user', JSON.stringify(currentUser));
+        document.getElementById('mustChangePwdBanner').classList.add('hidden');
+        toggleModal('passwordModal', false); e.target.reset();
+        showToast('Password updated successfully');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
     function initApp() {
       if (!token || !currentUser) return;
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
 
-      const isSuper = currentUser.role === 'SUPER_ADMIN';
-      const isAdmin = ['ADMIN', 'PRESIDENT', 'TREASURER'].includes(currentUser.role);
-      const isSecurity = currentUser.role === 'SECURITY';
+      const r = currentUser.role;
+      const isSuper = r === 'SUPER_ADMIN';
+      const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(r);
+      const isFinance = ['ADMIN', 'PRESIDENT', 'TREASURER', 'ACCOUNTANT'].includes(r);
+      const isAdminAny = isManager || isFinance;
+      const isSecurity = r === 'SECURITY';
 
       document.getElementById('societyName').textContent = isSuper ? 'SaaS Platform HQ' : (currentUser.association?.name || 'Apartment SaaS');
-      document.getElementById('userRoleBadge').textContent = currentUser.role;
+      document.getElementById('userRoleBadge').textContent = r;
       document.getElementById('userNameDisplay').textContent = currentUser.name;
       document.getElementById('userFlatDisplay').textContent = isSuper ? 'All Societies' : (currentUser.flatNumber ? `Flat ${currentUser.flatNumber}` : 'Management');
+      document.getElementById('mustChangePwdBanner').classList.toggle('hidden', !currentUser.mustChangePassword);
 
-      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
-      document.querySelectorAll('.security-admin-only').forEach(el => el.classList.toggle('hidden', !(isAdmin || isSecurity)));
+      document.querySelectorAll('.manager-only').forEach(el => el.classList.toggle('hidden', !isManager));
+      document.querySelectorAll('.finance-only').forEach(el => el.classList.toggle('hidden', !isFinance));
+      document.querySelectorAll('.security-admin-only').forEach(el => el.classList.toggle('hidden', !(isManager || isSecurity)));
 
       const tabs = isSuper
         ? [{ id: 'superadmin', label: 'Super Admin Panel', show: true }]
         : [
             { id: 'dashboard', label: 'Dashboard', show: true },
             { id: 'flats', label: 'Flats & Residents', show: !isSecurity },
-            { id: 'billing', label: 'Billing, PDF & UPI', show: !isSecurity },
-            { id: 'accounting', label: 'Accounting', show: isAdmin },
+            { id: 'billing', label: 'Billing, UTR & PDF', show: !isSecurity },
+            { id: 'accounting', label: 'Accounting & Reports', show: isFinance || r === 'SECRETARY' },
+            { id: 'users', label: 'Users & Access', show: isManager || r === 'TREASURER' },
+            { id: 'staff', label: 'Staff & Vendors', show: isAdminAny },
             { id: 'polls', label: 'AGM Voting & Polls', show: !isSecurity },
             { id: 'documents', label: 'Document Vault', show: !isSecurity },
             { id: 'complaints', label: 'Complaints', show: !isSecurity },
@@ -490,8 +723,10 @@
       if (tabId === 'superadmin') loadSuperAdmin();
       if (tabId === 'dashboard') loadDashboard();
       if (tabId === 'flats') loadFlats();
-      if (tabId === 'billing') loadInvoices();
-      if (tabId === 'accounting') loadAccounting();
+      if (tabId === 'billing') loadBillingAndClaims();
+      if (tabId === 'accounting') loadAccountingAndReports();
+      if (tabId === 'users') loadUsers();
+      if (tabId === 'staff') loadStaffAndVendors();
       if (tabId === 'polls') loadPolls();
       if (tabId === 'documents') loadDocuments();
       if (tabId === 'complaints') { loadComplaints(); loadFlatsDropdown(); }
@@ -501,26 +736,28 @@
 
     // --- Super Admin ---
     async function loadSuperAdmin() {
-      const d = await api('/api/superadmin/overview');
-      const cards = [
-        { label: 'Total Societies', val: d.totalSocieties, color: 'text-purple-700' },
-        { label: 'Active Societies', val: d.activeSocieties, color: 'text-emerald-600' },
-        { label: 'Total Flats Managed', val: d.totalFlats, color: 'text-indigo-600' },
-        { label: 'Monthly SaaS MRR', val: fmt(d.monthlyMrr), color: 'text-slate-900' },
-      ];
-      document.getElementById('superKpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
+      try {
+        const d = await api('/api/superadmin/overview');
+        const cards = [
+          { label: 'Total Societies', val: d.totalSocieties, color: 'text-purple-700' },
+          { label: 'Active Societies', val: d.activeSocieties, color: 'text-emerald-600' },
+          { label: 'Total Flats Managed', val: d.totalFlats, color: 'text-indigo-600' },
+          { label: 'Monthly SaaS MRR', val: fmt(d.monthlyMrr), color: 'text-slate-900' },
+        ];
+        document.getElementById('superKpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
 
-      document.getElementById('societiesTable').innerHTML = d.societies.map(s => `
-        <tr>
-          <td class="p-3 font-bold">${s.name} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${s.shortCode}</span><br><span class="text-xs font-normal text-slate-400">${s.address}</span></td>
-          <td class="p-3">${s._count.flats} Flats • ${s._count.users} Users</td>
-          <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${s.subscriptionPlan}</span> ${fmt(s.monthlySaasFee)}/mo</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.isActive ? 'ACTIVE' : 'SUSPENDED'}</span></td>
-          <td class="p-3 space-x-2">
-            <button onclick="manageSociety('${s.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">Manage Dashboard</button>
-            <button onclick="toggleSocietyStatus('${s.id}', ${!s.isActive})" class="border px-2.5 py-1 rounded text-xs">${s.isActive ? 'Suspend' : 'Activate'}</button>
-          </td>
-        </tr>`).join('');
+        document.getElementById('societiesTable').innerHTML = d.societies.map(s => `
+          <tr>
+            <td class="p-3 font-bold">${esc(s.name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span><br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span></td>
+            <td class="p-3">${s._count.flats} Flats • ${s._count.users} Users</td>
+            <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(s.subscriptionPlan)}</span> ${fmt(s.monthlySaasFee)}/mo</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.isActive ? 'ACTIVE' : 'SUSPENDED'}</span></td>
+            <td class="p-3 space-x-2">
+              <button onclick="manageSociety('${s.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">Manage Dashboard</button>
+              <button onclick="toggleSocietyStatus('${s.id}', ${!s.isActive})" class="border px-2.5 py-1 rounded text-xs">${s.isActive ? 'Suspend' : 'Activate'}</button>
+            </td>
+          </tr>`).join('');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function submitSociety(e) {
@@ -528,130 +765,362 @@
       try {
         await api('/api/superadmin/societies', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
         toggleModal('societyModal', false); e.target.reset(); loadSuperAdmin();
-      } catch (err) { alert(err.message); }
+        showToast('New society onboarded');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function toggleSocietyStatus(id, isActive) {
-      await api(`/api/superadmin/societies/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) });
-      loadSuperAdmin();
+      try {
+        await api(`/api/superadmin/societies/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) });
+        loadSuperAdmin(); showToast('Society status updated');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function manageSociety(id) {
-      const data = await api(`/api/superadmin/impersonate/${id}`, { method: 'POST' });
-      token = data.token; currentUser = data.user;
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(currentUser));
-      initApp();
+      try {
+        const data = await api(`/api/superadmin/impersonate/${id}`, { method: 'POST' });
+        token = data.token; currentUser = data.user;
+        localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(currentUser));
+        initApp(); showToast(`Switched to ${data.user.association.name}`, 'info');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- Dashboard & Core ---
+    // --- Dashboard ---
     async function loadDashboard() {
-      const d = await api('/api/dashboard');
-      const cards = [
-        { label: 'Total Flats', val: `${d.totalFlats} (${d.occupiedFlats} Occ)`, color: 'text-slate-900' },
-        { label: 'Collected', val: fmt(d.totalCollected), color: 'text-emerald-600' },
-        { label: 'Pending Dues', val: fmt(d.pendingDues), color: 'text-rose-600' },
-        { label: 'Open Tickets / Gate', val: `${d.openComplaints} / ${d.pendingVisitors}`, color: 'text-amber-600' },
-      ];
-      document.getElementById('kpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-xl md:text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
-      document.getElementById('dashNotices').innerHTML = d.notices.map(n => `<div class="p-3 bg-slate-50 rounded-lg border-l-4 border-indigo-500"><p class="font-semibold text-slate-800">${n.title}</p><p class="text-xs text-slate-500 mt-0.5">${n.message}</p></div>`).join('') || '<p class="text-slate-400">No notices</p>';
-      const ctx = document.getElementById('financeChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: ['Billed', 'Collected', 'Dues', 'Expenses'], datasets: [{ data: [d.totalBilled, d.totalCollected, d.pendingDues, d.totalExpenses], backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b'], borderRadius: 6 }] },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
-      });
+      try {
+        const d = await api('/api/dashboard');
+        const cards = [
+          { label: 'Total Flats', val: `${d.totalFlats} (${d.occupiedFlats} Occ)`, color: 'text-slate-900' },
+          { label: 'Collected', val: fmt(d.totalCollected), color: 'text-emerald-600' },
+          { label: 'Pending Dues', val: fmt(d.pendingDues), color: 'text-rose-600' },
+          { label: 'Tickets / Gate / UTRs', val: `${d.openComplaints} / ${d.pendingVisitors} / ${d.pendingClaims || 0}`, color: 'text-amber-600' },
+        ];
+        document.getElementById('kpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-xl md:text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
+        document.getElementById('dashNotices').innerHTML = d.notices.map(n => `<div class="p-3 bg-slate-50 rounded-lg border-l-4 border-indigo-500"><p class="font-semibold text-slate-800">${esc(n.title)}</p><p class="text-xs text-slate-500 mt-0.5">${esc(n.message)}</p></div>`).join('') || '<p class="text-slate-400">No notices</p>';
+        const ctx = document.getElementById('financeChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: { labels: ['Billed', 'Collected', 'Dues', 'Expenses'], datasets: [{ data: [d.totalBilled, d.totalCollected, d.pendingDues, d.totalExpenses], backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b'], borderRadius: 6 }] },
+          options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
+        });
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
+    // --- Flats ---
     async function loadFlats() {
       const flats = await api('/api/flats');
       document.getElementById('flatsTable').innerHTML = flats.map(f => `
         <tr>
-          <td class="p-3 font-bold">${f.flatNumber} <span class="text-xs font-normal text-slate-400">T-${f.tower} F-${f.floor}</span></td>
-          <td class="p-3">${f.flatType} (${f.areaSqFt} sqft)</td>
-          <td class="p-3">${f.owners[0]?.name || '-'} <br><span class="text-xs text-slate-400">${f.owners[0]?.mobile || ''}</span></td>
-          <td class="p-3">${f.residents[0] ? `${f.residents[0].name} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${f.residents[0].residentType}</span>` : '<span class="text-slate-400">Vacant</span>'}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${f.occupancyStatus === 'OCCUPIED' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${f.occupancyStatus}</span></td>
+          <td class="p-3 font-bold">${esc(f.flatNumber)} <span class="text-xs font-normal text-slate-400">T-${esc(f.tower)} F-${f.floor}</span></td>
+          <td class="p-3">${esc(f.flatType)} (${f.areaSqFt} sqft)</td>
+          <td class="p-3">${esc(f.owners[0]?.name || '-')} <br><span class="text-xs text-slate-400">${esc(f.owners[0]?.mobile || '')}</span></td>
+          <td class="p-3">${f.residents[0] ? `${esc(f.residents[0].name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(f.residents[0].residentType)}</span>` : '<span class="text-slate-400">Vacant</span>'}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${f.occupancyStatus === 'OCCUPIED' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${esc(f.occupancyStatus)}</span></td>
         </tr>`).join('');
     }
 
     async function loadFlatsDropdown() {
-      const flats = await api('/api/flats');
-      const opts = flats.map(f => `<option value="${f.id}">${f.flatNumber} (${f.owners[0]?.name || ''})</option>`).join('');
-      document.getElementById('visitorFlatSelect').innerHTML = opts;
-      document.getElementById('complaintFlatSelect').innerHTML = opts;
+      try {
+        const flats = await api('/api/flats');
+        const opts = flats.map(f => `<option value="${f.id}">${esc(f.flatNumber)} (${esc(f.owners[0]?.name || '')})</option>`).join('');
+        ['visitorFlatSelect', 'complaintFlatSelect'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+        const userFlat = document.getElementById('userFlatSelect');
+        if (userFlat) userFlat.innerHTML = `<option value="">-- No Flat (Staff/Committee) --</option>${opts}`;
+      } catch {}
     }
 
     async function submitFlat(e) {
       e.preventDefault();
-      await api('/api/flats', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      toggleModal('flatModal', false); e.target.reset(); loadFlats();
+      try {
+        await api('/api/flats', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        toggleModal('flatModal', false); e.target.reset(); loadFlats(); showToast('Flat added');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
-    async function loadInvoices() {
-      const list = await api('/api/invoices');
-      document.getElementById('invoicesTable').innerHTML = list.map(i => {
-        const due = i.totalAmount - i.paidAmount;
-        return `
-        <tr>
-          <td class="p-3 font-medium">${i.invoiceNo}<br><span class="text-xs text-slate-400">${i.billingMonth}</span></td>
-          <td class="p-3 font-semibold">${i.flat.flatNumber}</td>
-          <td class="p-3">${fmt(i.baseAmount + i.extraCharges)} ${i.gstAmount > 0 ? `<span class="text-xs text-amber-600">+${fmt(i.gstAmount)} GST</span>` : ''}</td>
-          <td class="p-3 font-bold">${fmt(i.totalAmount)} <span class="text-xs font-normal text-emerald-600">(Paid: ${fmt(i.paidAmount)})</span></td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${i.status}</span></td>
-          <td class="p-3 flex flex-wrap gap-1.5">
-            <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${i.invoiceNo}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded text-xs font-medium">PDF Bill</button>
-            ${due > 0 ? `<button onclick='openUpiModal(${JSON.stringify({ id: i.id, due, no: i.invoiceNo, flat: i.flat.flatNumber })})' class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">Pay UPI</button>` : ''}
-            ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${i.payments[0].receiptNo}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-medium">PDF Receipt</button>` : ''}
-          </td>
-        </tr>`;
-      }).join('');
+    // --- Billing & UTR Verification ---
+    async function loadBillingAndClaims() {
+      try {
+        const [invoices, claims] = await Promise.all([api('/api/invoices'), api('/api/payment-claims')]);
+        const isFinance = ['ADMIN', 'PRESIDENT', 'TREASURER', 'ACCOUNTANT'].includes(currentUser.role);
+        const pendingCount = claims.filter(c => c.status === 'PENDING').length;
+        document.getElementById('pendingClaimsBadge').textContent = `${pendingCount} Pending`;
+
+        document.getElementById('claimsTable').innerHTML = claims.map(c => `
+          <tr>
+            <td class="p-2.5 font-semibold">${esc(c.flat.flatNumber)}<br><span class="text-xs font-normal text-slate-400">${esc(c.invoice.invoiceNo)}</span></td>
+            <td class="p-2.5"><span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(c.mode)}: ${esc(c.utrNumber)}</span><br><span class="text-xs text-slate-400">By ${esc(c.submittedByName)}</span></td>
+            <td class="p-2.5 font-bold">${fmt(c.amount)}</td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${c.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : c.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc(c.status)}</span>
+              ${c.rejectionReason ? `<p class="text-[11px] text-rose-600 mt-0.5">${esc(c.rejectionReason)}</p>` : ''}
+            </td>
+            <td class="p-2.5 space-x-1">
+              ${isFinance && c.status === 'PENDING' ? `
+                <button onclick="verifyClaim('${c.id}', 'APPROVE')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-medium">Approve</button>
+                <button onclick="verifyClaim('${c.id}', 'REJECT')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-medium">Reject</button>
+              ` : `<span class="text-xs text-slate-400">${c.verifiedByName ? 'By ' + esc(c.verifiedByName) : '-'}</span>`}
+            </td>
+          </tr>`).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">No UTR payment claims yet</td></tr>';
+
+        invoiceCache = {};
+        document.getElementById('invoicesTable').innerHTML = invoices.map(i => {
+          invoiceCache[i.id] = i;
+          const due = i.totalAmount - i.paidAmount;
+          const hasPendingClaim = i.paymentClaims?.some(c => c.status === 'PENDING');
+          return `
+          <tr>
+            <td class="p-3 font-medium">${esc(i.invoiceNo)}<br><span class="text-xs text-slate-400">${esc(i.billingMonth)}</span></td>
+            <td class="p-3 font-semibold">${esc(i.flat.flatNumber)}</td>
+            <td class="p-3">${fmt(i.baseAmount + i.extraCharges)} ${i.lateFee > 0 ? `<span class="text-xs text-rose-600">+${fmt(i.lateFee)} Late</span>` : ''} ${i.gstAmount > 0 ? `<span class="text-xs text-amber-600">+${fmt(i.gstAmount)} GST</span>` : ''}</td>
+            <td class="p-3 font-bold">${fmt(i.totalAmount)} <span class="text-xs font-normal text-emerald-600">(Paid: ${fmt(i.paidAmount)})</span></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(i.status)}</span></td>
+            <td class="p-3 flex flex-wrap gap-1.5">
+              <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded text-xs font-medium">PDF Bill</button>
+              ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">${hasPendingClaim ? 'Submit Another UTR' : 'Pay UPI / UTR'}</button>` : ''}
+              ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded text-xs font-medium">Cash/Cheque</button>` : ''}
+              ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${esc(i.payments[0].receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-medium">PDF Receipt</button>` : ''}
+            </td>
+          </tr>`;
+        }).join('');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function generateMonthlyBills() {
-      const res = await api('/api/invoices/generate', { method: 'POST', body: JSON.stringify({ billingMonth: document.getElementById('billMonthInput').value }) });
-      alert(res.message); loadInvoices();
+      try {
+        const res = await api('/api/invoices/generate', {
+          method: 'POST',
+          body: JSON.stringify({
+            billingMonth: document.getElementById('billMonthInput').value,
+            applyLateFeeToDefaulters: document.getElementById('applyLateFeeChk').checked,
+          }),
+        });
+        showToast(res.message); loadBillingAndClaims();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
-    function openUpiModal(inv) {
-      activeInvoice = inv;
-      document.getElementById('upiInvoiceInfo').textContent = `${inv.no} (${inv.flat}) — Payable: ${fmt(inv.due)}`;
+    function openUpiModal(invoiceId) {
+      const inv = invoiceCache[invoiceId];
+      const due = inv.totalAmount - inv.paidAmount;
+      activeInvoice = { id: inv.id, due, no: inv.invoiceNo, flat: inv.flat.flatNumber };
+      document.getElementById('upiInvoiceInfo').textContent = `${inv.invoiceNo} (${inv.flat.flatNumber}) — Balance Due: ${fmt(due)}`;
+      document.getElementById('claimAmountInput').value = due;
+      document.getElementById('upiTxnInput').value = '';
+      document.getElementById('claimRemarksInput').value = '';
       const qrBox = document.getElementById('upiQrBox'); qrBox.innerHTML = '';
-      const upiId = currentUser.association?.upiId || 'greenvalley.rwa@sbi';
-      new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=RWA&am=${inv.due}&tn=${inv.no}&cu=INR`, width: 160, height: 160 });
+      const upiId = currentUser.association?.upiId || 'society@upi';
+      new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=RWA&am=${due}&tn=${inv.invoiceNo}&cu=INR`, width: 145, height: 145 });
       toggleModal('upiModal', true);
     }
 
-    async function confirmPayment() {
-      await api('/api/payments', { method: 'POST', body: JSON.stringify({ invoiceId: activeInvoice.id, amount: activeInvoice.due, mode: 'UPI', transactionId: document.getElementById('upiTxnInput').value }) });
-      toggleModal('upiModal', false); loadInvoices();
+    async function submitUtrClaim(e) {
+      e.preventDefault();
+      try {
+        await api('/api/payment-claims', {
+          method: 'POST',
+          body: JSON.stringify({
+            invoiceId: activeInvoice.id,
+            amount: document.getElementById('claimAmountInput').value,
+            mode: document.getElementById('claimModeInput').value,
+            utrNumber: document.getElementById('upiTxnInput').value,
+            remarks: document.getElementById('claimRemarksInput').value,
+          }),
+        });
+        toggleModal('upiModal', false);
+        showToast('UTR submitted! Treasurer will verify & issue PDF receipt.');
+        loadBillingAndClaims();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
-    async function loadAccounting() {
-      const data = await api('/api/accounting');
-      document.getElementById('expensesTable').innerHTML = data.expenses.map(e => `<tr><td class="py-2 font-medium">${e.category}</td><td class="py-2 text-slate-500">${e.vendorName}</td><td class="py-2 font-bold text-rose-600">${fmt(e.amount)}</td></tr>`).join('');
-      document.getElementById('journalTable').innerHTML = data.journals.map(j => `<tr><td class="py-2">${j.description}</td><td class="py-2 text-emerald-700">${j.debitAccount}</td><td class="py-2 text-indigo-700">${j.creditAccount}</td><td class="py-2 font-semibold">${fmt(j.amount)}</td></tr>`).join('');
+    async function verifyClaim(id, action) {
+      let rejectionReason = null;
+      if (action === 'REJECT') {
+        rejectionReason = prompt('Enter reason for rejection (e.g. UTR not found in bank statement):');
+        if (rejectionReason === null) return;
+      }
+      try {
+        await api(`/api/payment-claims/${id}/verify`, { method: 'POST', body: JSON.stringify({ action, rejectionReason }) });
+        showToast(action === 'APPROVE' ? 'Payment verified & receipt generated!' : 'Payment claim rejected');
+        loadBillingAndClaims();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openCashModal(invoiceId) {
+      const inv = invoiceCache[invoiceId];
+      const due = inv.totalAmount - inv.paidAmount;
+      activeInvoice = { id: inv.id, due };
+      document.getElementById('cashInvoiceInfo').textContent = `${inv.invoiceNo} (${inv.flat.flatNumber}) — Balance: ${fmt(due)}`;
+      document.getElementById('cashAmountInput').value = due;
+      document.getElementById('cashRefInput').value = '';
+      toggleModal('cashModal', true);
+    }
+
+    async function submitCashPayment(e) {
+      e.preventDefault();
+      try {
+        await api('/api/payments', {
+          method: 'POST',
+          body: JSON.stringify({
+            invoiceId: activeInvoice.id,
+            amount: document.getElementById('cashAmountInput').value,
+            mode: document.getElementById('cashModeInput').value,
+            transactionId: document.getElementById('cashRefInput').value,
+          }),
+        });
+        toggleModal('cashModal', false); showToast('Offline receipt recorded'); loadBillingAndClaims();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- Accounting, Reports & Settings ---
+    async function loadAccountingAndReports() {
+      try {
+        const [data, defaulters, logs] = await Promise.all([
+          api('/api/accounting'),
+          api('/api/reports/defaulters'),
+          api('/api/audit-logs').catch(() => []),
+        ]);
+
+        document.getElementById('defaultersTable').innerHTML = defaulters.map(d => {
+          const waMsg = encodeURIComponent(`Namaste ${d.ownerName}, gentle reminder for Flat ${d.flatNumber} maintenance (${d.billingMonth}) due Rs.${d.dueAmount}. Please pay via Society Portal.`);
+          return `
+          <tr>
+            <td class="py-2 font-medium">${esc(d.flatNumber)} • ${esc(d.ownerName)}<br><span class="text-xs text-slate-400">${esc(d.mobile)}</span></td>
+            <td class="py-2">${esc(d.billingMonth)}</td>
+            <td class="py-2 font-bold text-rose-600">${fmt(d.dueAmount)}</td>
+            <td class="py-2"><a href="https://wa.me/91${esc(d.mobile).replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded text-xs font-medium">WhatsApp Remind</a></td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">Zero defaulters!</td></tr>';
+
+        document.getElementById('expensesTable').innerHTML = data.expenses.map(e => `<tr><td class="py-2 font-medium">${esc(e.category)}</td><td class="py-2 text-slate-500">${esc(e.vendorName)}</td><td class="py-2 font-bold text-rose-600">${fmt(e.amount)}</td></tr>`).join('');
+        document.getElementById('journalTable').innerHTML = data.journals.map(j => `<tr><td class="py-2">${esc(j.description)}</td><td class="py-2 text-emerald-700">${esc(j.debitAccount)}</td><td class="py-2 text-indigo-700">${esc(j.creditAccount)}</td><td class="py-2 font-semibold">${fmt(j.amount)}</td></tr>`).join('');
+        document.getElementById('auditTable').innerHTML = logs.map(l => `<tr><td class="py-1.5 text-slate-400">${new Date(l.createdAt).toLocaleString('en-IN')}</td><td class="py-1.5 font-medium">${esc(l.actorName)}</td><td class="py-1.5 text-indigo-700 font-semibold">${esc(l.action)}</td><td class="py-1.5 text-slate-600">${esc(l.details || '-')}</td></tr>`).join('');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function submitExpense(e) {
       e.preventDefault();
-      await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      toggleModal('expenseModal', false); e.target.reset(); loadAccounting();
+      try {
+        await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        toggleModal('expenseModal', false); e.target.reset(); loadAccountingAndReports(); showToast('Expense recorded');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openSettingsModal() {
+      const a = currentUser.association || {};
+      document.getElementById('setUpiId').value = a.upiId || '';
+      document.getElementById('setBankName').value = a.bankAccountName || 'Association Bank A/c';
+      document.getElementById('setBillingMode').value = a.billingMode || 'PER_SQFT';
+      document.getElementById('setRate').value = a.ratePerSqFt || 3;
+      document.getElementById('setFixedFee').value = a.fixedMonthlyFee || 2500;
+      document.getElementById('setLateFee').value = a.lateFeeAmount || 0;
+      document.getElementById('setGst').checked = Boolean(a.gstApplicable);
+      toggleModal('settingsModal', true);
+    }
+
+    async function submitSettings(e) {
+      e.preventDefault();
+      try {
+        const body = { ...Object.fromEntries(new FormData(e.target)), gstApplicable: document.getElementById('setGst').checked };
+        const updated = await api('/api/association/settings', { method: 'PATCH', body: JSON.stringify(body) });
+        currentUser.association = updated;
+        localStorage.setItem('user', JSON.stringify(currentUser));
+        toggleModal('settingsModal', false); showToast('Society settings updated');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- User Management ---
+    async function loadUsers() {
+      try {
+        const users = await api('/api/users');
+        document.getElementById('usersTable').innerHTML = users.map(u => `
+          <tr>
+            <td class="p-3 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
+            <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
+            <td class="p-3">${u.flat ? esc(u.flat.flatNumber) : '-'}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
+            <td class="p-3 space-x-1">
+              <button onclick="toggleUser('${u.id}', ${!u.isActive})" class="border px-2 py-1 rounded text-xs">${u.isActive ? 'Disable' : 'Enable'}</button>
+              <button onclick="resetUserPwd('${u.id}')" class="bg-slate-800 text-white px-2 py-1 rounded text-xs">Reset Pwd</button>
+            </td>
+          </tr>`).join('');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openUserModal() { loadFlatsDropdown(); toggleModal('userModal', true); }
+
+    async function submitUser(e) {
+      e.preventDefault();
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        if (!fd.flatId) delete fd.flatId;
+        await api('/api/users', { method: 'POST', body: JSON.stringify(fd) });
+        toggleModal('userModal', false); e.target.reset(); loadUsers(); showToast('User account created');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function toggleUser(id, isActive) {
+      try { await api(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) }); loadUsers(); showToast('User status updated'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function resetUserPwd(id) {
+      const newPassword = prompt('Enter new temporary password (min 6 chars):');
+      if (!newPassword) return;
+      try { await api(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify({ newPassword }) }); showToast('Password reset successfully'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- Staff & Vendors ---
+    async function loadStaffAndVendors() {
+      try {
+        const [staff, vendors] = await Promise.all([api('/api/staff'), api('/api/vendors')]);
+        document.getElementById('staffTable').innerHTML = staff.map(s => `
+          <tr>
+            <td class="py-2 font-medium">${esc(s.name)}<br><span class="text-xs text-slate-400">${esc(s.phone)}</span></td>
+            <td class="py-2">${esc(s.role)} ${s.shift ? `(${esc(s.shift)})` : ''}</td>
+            <td class="py-2 font-semibold">${fmt(s.monthlySalary)}</td>
+            <td class="py-2"><button onclick="deleteStaff('${s.id}')" class="text-xs text-rose-600 hover:underline">Remove</button></td>
+          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No staff added</td></tr>';
+
+        document.getElementById('vendorsTable').innerHTML = vendors.map(v => `
+          <tr>
+            <td class="py-2 font-medium">${esc(v.companyName)}</td>
+            <td class="py-2">${esc(v.serviceType)}</td>
+            <td class="py-2 font-semibold">${fmt(v.amcAmount)}</td>
+            <td class="py-2 text-xs">${esc(v.contactPerson)}<br>${esc(v.phone)}</td>
+          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No vendors added</td></tr>';
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function submitStaff(e) {
+      e.preventDefault();
+      try { await api('/api/staff', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('staffModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Staff added'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function deleteStaff(id) {
+      try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaffAndVendors(); showToast('Staff removed'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function submitVendor(e) {
+      e.preventDefault();
+      try { await api('/api/vendors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('vendorModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Vendor added'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     // --- AGM Voting & Polls ---
     async function loadPolls() {
       const polls = await api('/api/polls');
-      const isAdmin = ['ADMIN', 'PRESIDENT'].includes(currentUser.role);
+      const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
       document.getElementById('pollsList').innerHTML = polls.map(p => `
         <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
           <div class="flex justify-between items-center">
-            <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${p.meetingType}</span>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${p.status} • ${p.totalVotes} Votes</span>
+            <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(p.meetingType)}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${esc(p.status)} • ${p.totalVotes} Votes</span>
           </div>
-          <h4 class="font-bold text-lg">${p.title}</h4>
-          <p class="text-sm text-slate-600">${p.description}</p>
+          <h4 class="font-bold text-lg">${esc(p.title)}</h4>
+          <p class="text-sm text-slate-600">${esc(p.description)}</p>
           <div class="space-y-2 pt-2">
             ${p.options.map(o => {
               const pct = p.totalVotes > 0 ? Math.round((o.voteCount / p.totalVotes) * 100) : 0;
@@ -659,142 +1128,142 @@
               return `
               <div class="border rounded-lg p-2.5 ${isMyVote ? 'border-indigo-500 bg-indigo-50/40' : ''}">
                 <div class="flex justify-between items-center text-sm mb-1">
-                  <span class="font-medium">${o.label} ${isMyVote ? '✓ (Your Flat)' : ''}</span>
+                  <span class="font-medium">${esc(o.label)} ${isMyVote ? '✓ (Your Flat)' : ''}</span>
                   <span class="text-xs font-semibold text-slate-500">${o.voteCount} (${pct}%)</span>
                 </div>
                 <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-2" style="width:${pct}%"></div></div>
-                ${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Vote This Option</button>` : ''}
+                ${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber && currentUser.role !== 'TENANT' ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Vote This Option</button>` : ''}
               </div>`;
             }).join('')}
           </div>
-          ${isAdmin && p.status === 'ACTIVE' ? `<button onclick="closePoll('${p.id}')" class="text-xs text-rose-600 font-semibold hover:underline">Close Voting</button>` : ''}
+          ${isManager && p.status === 'ACTIVE' ? `<button onclick="closePoll('${p.id}')" class="text-xs text-rose-600 font-semibold hover:underline">Close Voting</button>` : ''}
         </div>`).join('') || '<p class="text-slate-400">No polls available</p>';
     }
 
     async function submitPoll(e) {
       e.preventDefault();
-      const fd = Object.fromEntries(new FormData(e.target));
-      const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean);
-      await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) });
-      toggleModal('pollModal', false); e.target.reset(); loadPolls();
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean);
+        await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) });
+        toggleModal('pollModal', false); e.target.reset(); loadPolls(); showToast('Poll launched');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function castVote(pollId, optionId) {
-      try {
-        await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) });
-        loadPolls();
-      } catch (err) { alert(err.message); }
+      try { await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) }); loadPolls(); showToast('Vote recorded!'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     async function closePoll(id) {
-      await api(`/api/polls/${id}/close`, { method: 'PATCH' });
-      loadPolls();
+      try { await api(`/api/polls/${id}/close`, { method: 'PATCH' }); loadPolls(); showToast('Poll closed'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     // --- Document Vault ---
     async function loadDocuments() {
       const docs = await api('/api/documents');
-      const isAdmin = ['ADMIN', 'PRESIDENT'].includes(currentUser.role);
+      const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
       document.getElementById('docsList').innerHTML = docs.map(d => `
         <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col justify-between space-y-3">
           <div>
-            <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${d.category}</span>
-            <h4 class="font-bold mt-2">${d.title}</h4>
-            <p class="text-xs text-slate-400 mt-1">Uploaded by ${d.uploadedBy} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p>
+            <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${esc(d.category)}</span>
+            <h4 class="font-bold mt-2">${esc(d.title)}</h4>
+            <p class="text-xs text-slate-400 mt-1">Uploaded by ${esc(d.uploadedBy)} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p>
           </div>
           <div class="flex gap-2 pt-2 border-t">
-            ${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${d.fileName || 'document.pdf'}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded text-xs font-medium">Download</button>` : ''}
-            ${d.externalUrl ? `<a href="${d.externalUrl}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded text-xs font-medium">Open Link</a>` : ''}
-            ${isAdmin ? `<button onclick="deleteDoc('${d.id}')" class="px-2.5 py-1.5 border text-rose-600 rounded text-xs">Delete</button>` : ''}
+            ${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${esc(d.fileName || 'document.pdf')}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded text-xs font-medium">Download</button>` : ''}
+            ${d.externalUrl ? `<a href="${esc(d.externalUrl)}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded text-xs font-medium">Open Link</a>` : ''}
+            ${isManager ? `<button onclick="deleteDoc('${d.id}')" class="px-2.5 py-1.5 border text-rose-600 rounded text-xs">Delete</button>` : ''}
           </div>
         </div>`).join('') || '<p class="text-slate-400">No documents uploaded</p>';
     }
 
     async function submitDocument(e) {
       e.preventDefault();
-      const title = document.getElementById('docTitle').value;
-      const category = document.getElementById('docCategory').value;
-      const externalUrl = document.getElementById('docUrl').value;
-      const fileInput = document.getElementById('docFile');
-
-      let payload = { title, category, externalUrl: externalUrl || null };
-      if (fileInput.files[0]) {
-        const file = fileInput.files[0];
-        if (file.size > 1500000) return alert('File size must be under 1.5 MB');
-        const fileData = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(file);
-        });
-        payload = { ...payload, fileName: file.name, mimeType: file.type, fileData };
-      }
-      await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) });
-      toggleModal('docModal', false); e.target.reset(); loadDocuments();
+      try {
+        const title = document.getElementById('docTitle').value;
+        const category = document.getElementById('docCategory').value;
+        const externalUrl = document.getElementById('docUrl').value;
+        const fileInput = document.getElementById('docFile');
+        let payload = { title, category, externalUrl: externalUrl || null };
+        if (fileInput.files[0]) {
+          const file = fileInput.files[0];
+          if (file.size > 1500000) return showToast('File size must be under 1.5 MB', 'error');
+          const fileData = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); });
+          payload = { ...payload, fileName: file.name, mimeType: file.type, fileData };
+        }
+        await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) });
+        toggleModal('docModal', false); e.target.reset(); loadDocuments(); showToast('Document saved');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function deleteDoc(id) {
-      await api(`/api/documents/${id}`, { method: 'DELETE' });
-      loadDocuments();
+      try { await api(`/api/documents/${id}`, { method: 'DELETE' }); loadDocuments(); showToast('Document deleted'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     // --- Complaints, Visitors, Notices ---
     async function loadComplaints() {
       const list = await api('/api/complaints');
-      const isAdmin = ['ADMIN', 'PRESIDENT'].includes(currentUser.role);
+      const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
       document.getElementById('complaintsList').innerHTML = list.map(c => `
         <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
-          <div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${c.ticketNo} • ${c.flat.flatNumber} • ${c.category}</span><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${c.status}</span></div>
-          <h4 class="font-bold">${c.title}</h4><p class="text-sm text-slate-600">${c.description}</p>
-          ${isAdmin && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Mark Resolved</button>` : ''}
+          <div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${esc(c.ticketNo)} • ${esc(c.flat.flatNumber)} • ${esc(c.category)}</span><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(c.status)}</span></div>
+          <h4 class="font-bold">${esc(c.title)}</h4><p class="text-sm text-slate-600">${esc(c.description)}</p>
+          ${c.assignedTo ? `<p class="text-xs text-slate-400">Assigned: ${esc(c.assignedTo)}</p>` : ''}
+          ${isManager && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Mark Resolved</button>` : ''}
         </div>`).join('') || '<p class="text-slate-400">No complaints</p>';
     }
 
     async function submitComplaint(e) {
       e.preventDefault();
-      await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      toggleModal('complaintModal', false); e.target.reset(); loadComplaints();
+      try {
+        await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        toggleModal('complaintModal', false); e.target.reset(); loadComplaints(); showToast('Ticket submitted');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function resolveComplaint(id) {
-      await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) });
-      loadComplaints();
+      try { await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) }); loadComplaints(); showToast('Ticket resolved'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     async function loadVisitors() {
       const list = await api('/api/visitors');
       document.getElementById('visitorsTable').innerHTML = list.map(v => `
         <tr>
-          <td class="p-3 font-medium">${v.name}<br><span class="text-xs text-slate-400">${v.phone}</span></td>
-          <td class="p-3">${v.purpose}</td>
-          <td class="p-3 font-semibold">${v.flat.flatNumber}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${v.status}</span></td>
+          <td class="p-3 font-medium">${esc(v.name)}<br><span class="text-xs text-slate-400">${esc(v.phone)}</span></td>
+          <td class="p-3">${esc(v.purpose)} ${v.vehicleNo ? `<br><span class="text-xs text-slate-400">${esc(v.vehicleNo)}</span>` : ''}</td>
+          <td class="p-3 font-semibold">${esc(v.flat.flatNumber)}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${esc(v.status)}</span></td>
           <td class="p-3 space-x-1">
             ${v.status === 'PENDING' && currentUser.role !== 'SECURITY' ? `<button onclick="updateVisitor('${v.id}','APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button><button onclick="updateVisitor('${v.id}','REJECTED')" class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Deny</button>` : ''}
-            ${v.status === 'APPROVED' ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Check Out</button>` : ''}
+            ${v.status === 'APPROVED' && ['ADMIN','SECRETARY','SECURITY'].includes(currentUser.role) ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Check Out</button>` : ''}
           </td>
         </tr>`).join('');
     }
 
     async function submitVisitor(e) {
       e.preventDefault();
-      await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      toggleModal('visitorModal', false); e.target.reset(); loadVisitors();
+      try { await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('visitorModal', false); e.target.reset(); loadVisitors(); showToast('Visitor logged'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     async function updateVisitor(id, status) {
-      await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      loadVisitors();
+      try { await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }); loadVisitors(); showToast('Visitor status updated'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     async function loadNotices() {
       const list = await api('/api/notices');
-      document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-xl shadow-sm border"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${n.category}</span><h4 class="font-bold text-lg mt-2">${n.title}</h4><p class="text-sm text-slate-600 mt-1">${n.message}</p></div>`).join('');
+      document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-xl shadow-sm border"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(n.category)}</span><h4 class="font-bold text-lg mt-2">${esc(n.title)}</h4><p class="text-sm text-slate-600 mt-1">${esc(n.message)}</p></div>`).join('');
     }
 
     async function submitNotice(e) {
       e.preventDefault();
-      await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      toggleModal('noticeModal', false); e.target.reset(); loadNotices();
+      try { await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('noticeModal', false); e.target.reset(); loadNotices(); showToast('Notice published'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     if (token && currentUser) initApp();
