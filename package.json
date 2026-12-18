@@ -1,8 +1,11 @@
 {
   "name": "apartment-management-saas",
-  "version": "2.1.0",
-  "description": "Production Multi-Apartment RWA SaaS with Manual UPI/UTR Verification, PDF Billing, AGM Voting & Document Vault",
+  "version": "3.0.0",
+  "description": "Production Multi-Apartment RWA SaaS with Manual UTR Verification, RBAC, PDF Billing & Accounting",
   "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "npx prisma db push && node server.js",
     "dev": "node server.js",
@@ -15,12 +18,12 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
-    "express-rate-limit": "^7.5.0",
+    "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "pdfkit": "^0.15.0",
     "prisma": "^5.22.0",
     "qrcode": "^1.5.4",
-    "zod": "^3.24.1"
+    "zod": "^3.23.8"
   }
 }
