@@ -3,6 +3,7 @@ services:
     name: apartment-management-saas
     runtime: node
     plan: free
+    healthCheckPath: /health
     buildCommand: npm install && npx prisma generate
     startCommand: npx prisma db push && node server.js
     envVars:
@@ -11,4 +12,10 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
+        sync: false
+      - key: ENABLE_DEMO_SEED
+        value: "false"
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: SUPERADMIN_PASSWORD
         sync: false
