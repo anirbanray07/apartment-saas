@@ -99,7 +99,7 @@ async function logAudit(req, { action, entityType, entityId = null, details = nu
   }
 }
 
-// --- Showcase Demo Society Builder (Full Features Populated) ---
+// --- Showcase Demo Society Builder ---
 async function createShowcaseDemoSociety() {
   const existingAdmin = await prisma.user.findUnique({ where: { email: 'demo.admin@emeraldheights.in' } });
   if (existingAdmin) {
@@ -215,7 +215,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Invoices & Payments
   const inv1Paid = await prisma.invoice.create({
     data: {
       invoiceNo: 'INV-EH-202612-A101',
@@ -325,7 +324,6 @@ async function createShowcaseDemoSociety() {
     },
   });
 
-  // Expenses & Double-Entry Journals
   await prisma.expense.createMany({
     data: [
       { category: 'Electricity', vendorName: 'CESC Utility', description: 'Common Area & Lift Power Bill', amount: 18500, mode: 'BANK', voucherNo: 'VCH-101', associationId: assoc.id },
@@ -344,7 +342,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Staff & Vendors
   await prisma.staff.createMany({
     data: [
       { name: 'Bahadur Singh', phone: '9830090003', role: 'Security Guard', monthlySalary: 16000, shift: 'Day', associationId: assoc.id },
@@ -360,7 +357,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // AGM Polls
   const poll1 = await prisma.poll.create({
     data: {
       title: 'Solar Rooftop Installation for Common Area Lighting',
@@ -395,7 +391,6 @@ async function createShowcaseDemoSociety() {
     },
   });
 
-  // Documents
   await prisma.document.createMany({
     data: [
       { title: 'Society Bye-Laws & Registration Certificate', category: 'BYE_LAWS', externalUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', uploadedBy: demoAdmin.name, associationId: assoc.id },
@@ -403,7 +398,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Complaints
   await prisma.complaint.createMany({
     data: [
       { ticketNo: 'CMP-EH-101', category: 'Plumbing', title: 'Basement Pillar-4 Water Seepage', description: 'Minor leakage noticed near parking slot P-101 ceiling pipe.', priority: 'HIGH', status: 'OPEN', flatId: flats[0].id, associationId: assoc.id },
@@ -411,7 +405,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Visitors
   await prisma.visitor.createMany({
     data: [
       { name: 'Amazon Delivery (Rohan)', phone: '9830070001', purpose: 'Delivery', vehicleNo: 'WB-02-AK-4421', status: 'PENDING', flatId: flats[0].id, associationId: assoc.id },
@@ -420,7 +413,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Notices
   await prisma.notice.createMany({
     data: [
       { title: 'Annual General Meeting (AGM) Schedule', category: 'Meeting', message: 'The Quarterly General Meeting will be held this Sunday at 11:00 AM in the Society Clubhouse. All flat owners are requested to attend.', associationId: assoc.id },
@@ -428,7 +420,6 @@ async function createShowcaseDemoSociety() {
     ],
   });
 
-  // Audit Logs
   await prisma.auditLog.createMany({
     data: [
       { actorId: demoAdmin.id, actorName: demoAdmin.name, actorRole: 'ADMIN', action: 'GENERATE_BILLS', entityType: 'Invoice', details: 'Generated monthly maintenance bills for 2027-01', associationId: assoc.id },
@@ -670,7 +661,7 @@ app.patch('/api/users/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHan
 }));
 
 // ==========================
-// FEEDBACK & SUGGESTIONS (ALL USERS -> SUPER ADMIN)
+// FEEDBACK & SUGGESTIONS
 // ==========================
 app.post('/api/feedback', authenticate, asyncHandler(async (req, res) => {
   if (!prisma.feedback) {
@@ -817,7 +808,7 @@ app.post('/api/flats', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(
 }));
 
 // ==========================
-// BILLING, PDF INVOICES & MANUAL UPI + UTR VERIFICATION
+// BILLING, PDF & UTR VERIFICATION
 // ==========================
 app.get('/api/invoices', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
@@ -1592,7 +1583,7 @@ app.post('/api/vendors', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER')
 }));
 
 // ==========================
-// MULTI-APARTMENT SUPER ADMIN PANEL (ONLY VISIBLE TO SUPER_ADMIN)
+// MULTI-APARTMENT SUPER ADMIN PANEL
 // ==========================
 app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const societies = await prisma.association.findMany({
@@ -1856,3 +1847,34 @@ app.delete('/api/superadmin/feedback/:id', authenticate, allowRoles('SUPER_ADMIN
   await prisma.feedback.delete({ where: { id: req.params.id } });
   res.json({ deleted: true });
 }));
+
+// ==========================
+// GLOBAL ERROR HANDLER
+// ==========================
+app.use((err, req, res, next) => {
+  if (err instanceof z.ZodError) {
+    return res.status(400).json({ error: err.errors[0]?.message || 'Validation failed' });
+  }
+  if (err.code === 'P2002') {
+    return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or UTR) already exists.' });
+  }
+  if (err.code === 'P2003') {
+    return res.status(409).json({ error: 'Cannot delete record due to linked data.' });
+  }
+  if (err.code === 'P2025') {
+    return res.status(404).json({ error: 'Record not found.' });
+  }
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  console.error('Unhandled Error:', err);
+  res.status(500).json({ error: IS_PROD ? 'Internal server error' : err.message });
+});
+
+// --- Start Server ---
+bootstrapDatabase()
+  .then(() => app.listen(PORT, () => console.log(`NivasDesk production server running on port ${PORT}`)))
+  .catch((err) => {
+    console.error('Startup failed:', err);
+    process.exit(1);
+  });
