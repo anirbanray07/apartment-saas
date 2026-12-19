@@ -1,6 +1,6 @@
 {
-  "name": "Apartment Owners Association SaaS",
-  "short_name": "RWA Portal",
+  "name": "NivasDesk — Residential Community Portal",
+  "short_name": "NivasDesk",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
