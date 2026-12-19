@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.onrender.apartment_management_saas.twa",
-        "sha256_cert_fingerprints": ["DD:E7:E0:BD:ED:50:6F:3B:7E:CD:CD:E7:F2:EF:00:2E:48:3F:41:1D:D7:E5:82:82:15:A3:86:33:A8:73:EC:24"]
-      }
-    }]
