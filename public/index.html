@@ -3,24 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apartment Owners Association SaaS</title>
+  <title>NivasDesk — Residential Community & Society Portal</title>
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%231e1b4b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Crect x='34' y='11' width='10' height='3' rx='1.5' fill='%2334d399'/%3E%3Crect x='30' y='15' width='18' height='33' rx='2.5' fill='%23ffffff'/%3E%3Crect x='33.5' y='19.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='19.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='26' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='26' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='32.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='32.5' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='33.5' y='39' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='40.5' y='39' width='4' height='4' rx='1' fill='%234f46e5'/%3E%3Crect x='14' y='25' width='14' height='23' rx='2.5' fill='%23e0e7ff'/%3E%3Crect x='16.5' y='29' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='29' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='16.5' y='35.5' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='35.5' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='16.5' y='42' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='22' y='42' width='3.5' height='3.5' rx='0.8' fill='%23312e81'/%3E%3Crect x='11' y='48' width='42' height='4.5' rx='2.25' fill='%2310b981'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans">
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
+  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- LOGIN VIEW -->
-  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
-      <div class="text-center mb-6">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-16 h-16 mx-auto mb-3 rounded-2xl shadow-md">
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900 via-slate-950 to-emerald-950 relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 max-w-md w-full p-8 sm:p-10">
+      <div class="text-center mb-8">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-lg shadow-indigo-500/25">
           <defs>
             <linearGradient id="logoBgLogin" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#4f46e5"/>
@@ -47,37 +59,38 @@
           <rect x="22" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
           <rect x="11" y="48" width="42" height="4.5" rx="2.25" fill="#10b981"/>
         </svg>
-        <h1 class="text-2xl font-bold text-slate-900">Apartment SaaS Portal</h1>
-        <p class="text-sm text-slate-500">Multi-Society Management & Indian RWA Accounting</p>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full mb-2">
+          Smart Society Living
+        </span>
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">NivasDesk</h1>
+        <p class="text-sm text-slate-500 mt-1">Residential Community & Welfare Portal</p>
       </div>
+
       <form id="loginForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email</label>
-          <input id="loginEmail" type="email" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="name@society.in" />
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Email Address</label>
+          <input id="loginEmail" type="email" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="you@domain.com" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Password</label>
-          <input id="loginPassword" type="password" required class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••" />
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Password</label>
+          <input id="loginPassword" type="password" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="••••••••" />
         </div>
-        <p id="loginError" class="text-red-600 text-sm hidden bg-red-50 p-2 rounded-lg"></p>
-        <button id="loginBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition">Sign In</button>
+        <p id="loginError" class="text-rose-600 text-xs font-medium hidden bg-rose-50 border border-rose-200 p-3 rounded-xl"></p>
+        <button id="loginBtn" type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/25 transition active:scale-[0.99]">Sign In to Portal</button>
       </form>
-      <details class="mt-6 pt-4 border-t text-xs text-slate-500">
-        <summary class="cursor-pointer text-center font-semibold uppercase text-slate-400 hover:text-slate-600">Demo Quick-Fill (Only if Demo Seed Enabled)</summary>
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <button type="button" onclick="quickLogin('admin@greenvalley.in')" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 py-2 px-2 rounded-lg font-medium">Society Admin</button>
-          <button type="button" onclick="quickLogin('rahul@greenvalley.in')" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 py-2 px-2 rounded-lg font-medium">Owner (A-101)</button>
-          <button type="button" onclick="quickLogin('security@greenvalley.in')" class="bg-amber-50 text-amber-700 hover:bg-amber-100 py-2 px-2 rounded-lg font-medium">Security Gate</button>
-          <button type="button" onclick="quickLogin('superadmin@saas.in')" class="bg-purple-50 text-purple-700 hover:bg-purple-100 py-2 px-2 rounded-lg font-medium">SaaS Super Admin</button>
-        </div>
-      </details>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+        <p class="text-[11px] text-slate-400">Encrypted Access • Billing, Security & Community Desk</p>
+      </div>
     </div>
   </div>
+
   <!-- MAIN APP VIEW -->
-  <div id="appView" class="hidden min-h-screen flex flex-col md:flex-row">
-    <aside class="bg-slate-900 text-slate-200 w-full md:w-64 flex-shrink-0 flex flex-col">
-      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-9 h-9 rounded-lg flex-shrink-0">
+  <div id="appView" class="hidden min-h-screen flex flex-col md:flex-row bg-slate-50">
+    <!-- SIDEBAR -->
+    <aside class="bg-slate-950 text-slate-200 w-full md:w-64 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-slate-800/80">
+      <div class="p-5 border-b border-slate-800/80 flex items-center gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-10 h-10 rounded-xl flex-shrink-0 shadow-md">
           <defs>
             <linearGradient id="logoBgSide" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#4f46e5"/>
@@ -105,77 +118,104 @@
           <rect x="11" y="48" width="42" height="4.5" rx="2.25" fill="#10b981"/>
         </svg>
         <div class="min-w-0">
-          <h2 id="societyName" class="font-bold text-white text-base leading-tight truncate">Apartment SaaS</h2>
-          <span id="userRoleBadge" class="inline-block mt-1 text-[11px] bg-indigo-600 px-2 py-0.5 rounded-full text-white font-medium">ROLE</span>
+          <h2 id="societyName" class="font-bold text-white text-sm leading-snug truncate">NivasDesk</h2>
+          <span id="userRoleBadge" class="inline-block mt-1 text-[10px] tracking-wider uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-semibold">ROLE</span>
         </div>
       </div>
-      <nav id="navMenu" class="flex-1 p-3 space-y-1 overflow-x-auto flex md:block gap-2"></nav>
-      <div class="p-4 border-t border-slate-800 space-y-2">
+
+      <nav id="navMenu" class="flex-1 p-3 space-y-1 overflow-x-auto no-scrollbar flex md:block gap-1.5"></nav>
+
+      <div class="p-4 border-t border-slate-800/80 space-y-3 bg-slate-900/50">
         <div class="text-xs truncate">
           <p id="userNameDisplay" class="font-semibold text-white truncate"></p>
-          <p id="userFlatDisplay" class="text-slate-400"></p>
+          <p id="userFlatDisplay" class="text-slate-400 mt-0.5"></p>
         </div>
         <div class="flex gap-2">
-          <button onclick="toggleModal('passwordModal', true)" class="flex-1 text-xs bg-slate-800 hover:bg-indigo-600 text-slate-200 px-2.5 py-1.5 rounded-lg transition">Password</button>
-          <button onclick="logout()" class="flex-1 text-xs bg-slate-800 hover:bg-red-600 text-white px-2.5 py-1.5 rounded-lg transition">Logout</button>
+          <button onclick="toggleModal('passwordModal', true)" class="flex-1 text-xs font-medium bg-slate-800 hover:bg-indigo-600 text-slate-200 px-2.5 py-2 rounded-xl transition">Password</button>
+          <button onclick="logout()" class="flex-1 text-xs font-medium bg-slate-800 hover:bg-rose-600 text-white px-2.5 py-2 rounded-xl transition">Logout</button>
         </div>
       </div>
     </aside>
 
-    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
-      <div id="mustChangePwdBanner" class="hidden mb-6 bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-sm">
-        <span><strong>Security Notice:</strong> You are using a temporary password. Please change your password now.</span>
-        <button onclick="toggleModal('passwordModal', true)" class="bg-amber-600 text-white px-3 py-1 rounded-lg text-xs font-semibold">Change Password</button>
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+      <div id="mustChangePwdBanner" class="hidden mb-6 bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl flex flex-wrap justify-between items-center gap-2 text-sm shadow-sm">
+        <span><strong>Security Notice:</strong> You are using a temporary password. Please update your password for safety.</span>
+        <button onclick="toggleModal('passwordModal', true)" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">Change Password</button>
       </div>
 
-      <!-- SUPER ADMIN PANEL -->
+      <!-- SUPER ADMIN PANEL (VISIBLE ONLY TO SUPER_ADMIN) -->
       <section id="tab-superadmin" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold text-slate-900">Multi-Apartment Super Admin</h1>
-            <p class="text-xs text-slate-500">Onboard societies, manage SaaS subscriptions, users & delete records</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">NivasDesk Control Center</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Manage societies, users, demo environment & user feedback</p>
           </div>
-          <button onclick="toggleModal('societyModal', true)" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">+ Onboard New Society</button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="seedDemoSociety()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Create Demo Society</button>
+            <button onclick="toggleModal('societyModal', true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Onboard New Society</button>
+          </div>
         </div>
-        <div id="superKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
-          <div class="p-3 border-b bg-slate-50 font-bold text-sm text-slate-700">Apartments / Societies</div>
+        <div id="superKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+        <!-- SOCIETIES TABLE -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 font-bold text-sm text-slate-800">Apartments / Societies</div>
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Society</th><th class="p-3">Flats / Users</th><th class="p-3">Plan & Fee</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr>
+            <thead class="bg-slate-50/80 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Society</th><th class="p-3.5">Flats / Users</th><th class="p-3.5">Plan & Fee</th><th class="p-3.5">Status</th><th class="p-3.5">Actions</th></tr>
             </thead>
-            <tbody id="societiesTable" class="divide-y"></tbody>
+            <tbody id="societiesTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
-          <div class="p-3 border-b bg-slate-50 flex flex-wrap justify-between items-center gap-2">
-            <span class="font-bold text-sm text-slate-700">All Platform Users (Across Societies)</span>
-            <input id="superUserSearch" oninput="renderSuperUsers()" type="text" placeholder="Search name, email or society..." class="border rounded-lg px-3 py-1 text-xs bg-white w-64 outline-none focus:ring-2 focus:ring-purple-500" />
+        <!-- ALL USERS TABLE -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap justify-between items-center gap-2">
+            <span class="font-bold text-sm text-slate-800">All Platform Users</span>
+            <input id="superUserSearch" oninput="renderSuperUsers()" type="text" placeholder="Search name, email or society..." class="border border-slate-200 rounded-xl px-3.5 py-1.5 text-xs bg-white w-64 outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Name / Email</th><th class="p-3">Role</th><th class="p-3">Society / Flat</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+            <thead class="bg-slate-50/80 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Name / Email</th><th class="p-3.5">Role</th><th class="p-3.5">Society / Flat</th><th class="p-3.5">Status</th><th class="p-3.5">Actions</th></tr>
             </thead>
-            <tbody id="superUsersTable" class="divide-y"></tbody>
+            <tbody id="superUsersTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- FEEDBACK & SUGGESTIONS INBOX -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-center">
+            <span class="font-bold text-sm text-slate-800">User Feedback & Feature Suggestions</span>
+            <span id="superFeedbackCount" class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">0 Total</span>
+          </div>
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50/80 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">User & Society</th><th class="p-3.5">Category & Message</th><th class="p-3.5">Status & Reply</th><th class="p-3.5">Actions</th></tr>
+            </thead>
+            <tbody id="superFeedbackTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
+
       <!-- DASHBOARD -->
       <section id="tab-dashboard" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <h1 class="text-2xl font-bold text-slate-900">Association Overview</h1>
-          <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">Indian RWA Portal (INR ₹)</span>
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Society Overview</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Real-time summary of flats, collections, dues & community activity</p>
+          </div>
+          <span class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold px-3 py-1 rounded-full">Society Portal (INR ₹)</span>
         </div>
         <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border">
-            <h3 class="font-semibold text-slate-700 mb-4">Collection vs Dues vs Expenses (₹)</h3>
+          <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+            <h3 class="font-bold text-slate-800 mb-4">Collection vs Dues vs Expenses (₹)</h3>
             <canvas id="financeChart" height="120"></canvas>
           </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border">
-            <h3 class="font-semibold text-slate-700 mb-3">Latest Notices</h3>
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+            <h3 class="font-bold text-slate-800 mb-3">Latest Notices</h3>
             <div id="dashNotices" class="space-y-3 text-sm"></div>
           </div>
         </div>
@@ -184,15 +224,18 @@
       <!-- FLATS -->
       <section id="tab-flats" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
-          <h1 class="text-2xl font-bold">Building, Owners & Residents</h1>
-          <button onclick="toggleModal('flatModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Add Flat</button>
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Building, Owners & Residents</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Directory of units, owners & active residents</p>
+          </div>
+          <button onclick="toggleModal('flatModal', true)" class="manager-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition">+ Add Flat</button>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Flat</th><th class="p-3">Type / Area</th><th class="p-3">Owner</th><th class="p-3">Current Resident</th><th class="p-3">Status</th></tr>
+            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Flat</th><th class="p-3.5">Type / Area</th><th class="p-3.5">Owner</th><th class="p-3.5">Current Resident</th><th class="p-3.5">Status</th></tr>
             </thead>
-            <tbody id="flatsTable" class="divide-y"></tbody>
+            <tbody id="flatsTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -201,86 +244,87 @@
       <section id="tab-billing" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">Maintenance Billing, PDF & UPI Verification</h1>
-            <p class="text-xs text-slate-500">Pay via UPI QR & submit UTR for Treasurer verification</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Maintenance Billing & Payments</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Download PDF bills, pay via UPI QR & submit UTR for receipt verification</p>
           </div>
           <div class="finance-only flex flex-wrap items-center gap-2">
-            <input id="billMonthInput" type="month" value="2027-01" class="border rounded-lg px-3 py-1.5 text-sm bg-white" />
-            <label class="flex items-center gap-1 text-xs bg-white border px-2.5 py-1.5 rounded-lg cursor-pointer">
-              <input id="applyLateFeeChk" type="checkbox" /> Apply Late Fee
+            <input id="billMonthInput" type="month" value="2027-01" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-white" />
+            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 px-3 py-2 rounded-xl cursor-pointer font-medium">
+              <input id="applyLateFeeChk" type="checkbox" class="rounded" /> Apply Late Fee
             </label>
-            <button onclick="generateMonthlyBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Generate Bills</button>
+            <button onclick="generateMonthlyBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition">Generate Bills</button>
           </div>
         </div>
 
-        <div id="claimsSection" class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+        <div id="claimsSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-slate-800">UPI / Bank UTR Verification Queue</h3>
             <span id="pendingClaimsBadge" class="text-xs bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-semibold">0 Pending</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
+              <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
                 <tr><th class="p-2.5">Flat / Invoice</th><th class="p-2.5">Mode & UTR Ref</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5">Action</th></tr>
               </thead>
-              <tbody id="claimsTable" class="divide-y"></tbody>
+              <tbody id="claimsTable" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Invoice</th><th class="p-3">Flat</th><th class="p-3">Breakup</th><th class="p-3">Total / Paid</th><th class="p-3">Status</th><th class="p-3">Actions & PDF</th></tr>
+            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Invoice</th><th class="p-3.5">Flat</th><th class="p-3.5">Breakup</th><th class="p-3.5">Total / Paid</th><th class="p-3.5">Status</th><th class="p-3.5">Actions & PDF</th></tr>
             </thead>
-            <tbody id="invoicesTable" class="divide-y"></tbody>
+            <tbody id="invoicesTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
+
       <!-- ACCOUNTING, REPORTS & SETTINGS -->
       <section id="tab-accounting" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">Accounting, Defaulters & Society Settings</h1>
-            <p class="text-xs text-slate-500">Double-Entry General Ledger, Defaulter Reminders & Audit Trail</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Accounting, Defaulters & Settings</h1>
+            <p class="text-xs text-slate-500 mt-0.5">General Ledger, Defaulter Reminders & Activity Audit Trail</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="openSettingsModal()" class="border bg-white hover:bg-slate-50 px-3 py-2 rounded-lg text-sm font-medium">Billing & Bank Settings</button>
-            <button onclick="downloadAuthFile('/api/reports/export-ledger', 'General-Ledger.csv')" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm font-medium">Export Ledger CSV</button>
-            <button onclick="toggleModal('expenseModal', true)" class="finance-only bg-rose-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Record Expense</button>
+            <button onclick="openSettingsModal()" class="border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 rounded-xl text-sm font-medium transition">Billing & Bank Settings</button>
+            <button onclick="downloadAuthFile('/api/reports/export-ledger', 'General-Ledger.csv')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm font-semibold transition">Export Ledger CSV</button>
+            <button onclick="toggleModal('expenseModal', true)" class="finance-only bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">+ Record Expense</button>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-          <h3 class="font-semibold mb-3 text-rose-700">Pending Maintenance Defaulters</h3>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+          <h3 class="font-bold mb-3 text-rose-700">Pending Maintenance Defaulters</h3>
           <table class="w-full text-sm text-left">
             <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Flat / Owner</th><th class="py-2">Month</th><th class="py-2">Due Amount</th><th class="py-2">Reminder</th></tr></thead>
-            <tbody id="defaultersTable" class="divide-y"></tbody>
+            <tbody id="defaultersTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3">Expense Register</h3>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+            <h3 class="font-bold mb-3">Expense Register</h3>
             <table class="w-full text-sm text-left">
               <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Category</th><th class="py-2">Vendor</th><th class="py-2">Amount</th></tr></thead>
-              <tbody id="expensesTable" class="divide-y"></tbody>
+              <tbody id="expensesTable" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3">General Ledger (Journal Entries)</h3>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+            <h3 class="font-bold mb-3">General Ledger (Journal Entries)</h3>
             <table class="w-full text-xs text-left">
               <thead class="uppercase text-slate-500 border-b"><tr><th class="py-2">Description</th><th class="py-2">Dr. Account</th><th class="py-2">Cr. Account</th><th class="py-2">Amount</th></tr></thead>
-              <tbody id="journalTable" class="divide-y"></tbody>
+              <tbody id="journalTable" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-          <h3 class="font-semibold mb-3">Security Audit Trail (Latest 100 Actions)</h3>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+          <h3 class="font-bold mb-3">Security Audit Trail (Latest 100 Actions)</h3>
           <table class="w-full text-xs text-left">
             <thead class="uppercase text-slate-500 border-b"><tr><th class="py-2">Time</th><th class="py-2">Actor</th><th class="py-2">Action</th><th class="py-2">Details</th></tr></thead>
-            <tbody id="auditTable" class="divide-y"></tbody>
+            <tbody id="auditTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -289,17 +333,17 @@
       <section id="tab-users" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">User Accounts & Access Control</h1>
-            <p class="text-xs text-slate-500">Create logins for Owners, Tenants, Committee Members & Security Guards</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">User Accounts & Access</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Manage logins for Owners, Tenants, Committee Members & Security Guards</p>
           </div>
-          <button onclick="openUserModal()" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Create User Login</button>
+          <button onclick="openUserModal()" class="manager-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition">+ Create User Login</button>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Name / Email</th><th class="p-3">Role</th><th class="p-3">Flat</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr>
+            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Name / Email</th><th class="p-3.5">Role</th><th class="p-3.5">Flat</th><th class="p-3.5">Status</th><th class="p-3.5">Actions</th></tr>
             </thead>
-            <tbody id="usersTable" class="divide-y"></tbody>
+            <tbody id="usersTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -307,37 +351,38 @@
       <!-- STAFF & VENDORS -->
       <section id="tab-staff" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
-          <h1 class="text-2xl font-bold">Staff & Vendor AMC Management</h1>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Staff & Vendor AMC</h1>
           <div class="flex gap-2">
-            <button onclick="toggleModal('staffModal', true)" class="bg-indigo-600 text-white px-3 py-2 rounded-lg text-sm font-medium">+ Add Staff</button>
-            <button onclick="toggleModal('vendorModal', true)" class="bg-slate-800 text-white px-3 py-2 rounded-lg text-sm font-medium">+ Add Vendor AMC</button>
+            <button onclick="toggleModal('staffModal', true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-sm font-semibold">+ Add Staff</button>
+            <button onclick="toggleModal('vendorModal', true)" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-sm font-semibold">+ Add Vendor AMC</button>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3">Apartment Staff</h3>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+            <h3 class="font-bold mb-3">Society Staff</h3>
             <table class="w-full text-sm text-left">
               <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Name</th><th class="py-2">Role</th><th class="py-2">Salary</th><th class="py-2">Action</th></tr></thead>
-              <tbody id="staffTable" class="divide-y"></tbody>
+              <tbody id="staffTable" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-          <div class="bg-white rounded-xl shadow-sm border p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3">External Vendors & AMC</h3>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 overflow-x-auto">
+            <h3 class="font-bold mb-3">External Vendors & AMC</h3>
             <table class="w-full text-sm text-left">
               <thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-2">Company</th><th class="py-2">Service</th><th class="py-2">AMC Fee</th><th class="py-2">Contact</th></tr></thead>
-              <tbody id="vendorsTable" class="divide-y"></tbody>
+              <tbody id="vendorsTable" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
       </section>
+
       <!-- AGM VOTING & POLLS -->
       <section id="tab-polls" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">AGM Online Voting & Polls</h1>
-            <p class="text-xs text-slate-500">Indian RWA Bye-law Compliant: 1 Flat = 1 Vote (Owners only)</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">AGM Online Voting & Polls</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Association Bye-law: 1 Flat = 1 Vote (Owners only)</p>
           </div>
-          <button onclick="toggleModal('pollModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Create AGM Poll</button>
+          <button onclick="toggleModal('pollModal', true)" class="manager-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">+ Create AGM Poll</button>
         </div>
         <div id="pollsList" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
       </section>
@@ -346,10 +391,10 @@
       <section id="tab-documents" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 class="text-2xl font-bold">Society Document Vault</h1>
-            <p class="text-xs text-slate-500">Bye-laws, AGM Minutes, Audit Reports & Insurance (Upload <=1.5MB or Link)</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Society Document Vault</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Bye-laws, AGM Minutes, Audit Reports & Insurance (Upload <=1.5MB or Link)</p>
           </div>
-          <button onclick="toggleModal('docModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Upload Document</button>
+          <button onclick="toggleModal('docModal', true)" class="manager-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">+ Upload Document</button>
         </div>
         <div id="docsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
@@ -357,8 +402,8 @@
       <!-- COMPLAINTS -->
       <section id="tab-complaints" class="tab-section hidden space-y-6">
         <div class="flex justify-between items-center">
-          <h1 class="text-2xl font-bold">Helpdesk & Complaints</h1>
-          <button onclick="toggleModal('complaintModal', true)" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Raise Ticket</button>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Helpdesk & Complaints</h1>
+          <button onclick="toggleModal('complaintModal', true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">+ Raise Ticket</button>
         </div>
         <div id="complaintsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
@@ -366,15 +411,15 @@
       <!-- VISITORS -->
       <section id="tab-visitors" class="tab-section hidden space-y-6">
         <div class="flex justify-between items-center">
-          <h1 class="text-2xl font-bold">Security Gate & Visitor Approval</h1>
-          <button onclick="toggleModal('visitorModal', true)" class="security-admin-only bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Gate Entry</button>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Security Gate & Visitors</h1>
+          <button onclick="toggleModal('visitorModal', true)" class="security-admin-only bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">+ Gate Entry</button>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-xs">
-              <tr><th class="p-3">Visitor</th><th class="p-3">Purpose / Vehicle</th><th class="p-3">Visiting Flat</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+            <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Visitor</th><th class="p-3.5">Purpose / Vehicle</th><th class="p-3.5">Visiting Flat</th><th class="p-3.5">Status</th><th class="p-3.5">Action</th></tr>
             </thead>
-            <tbody id="visitorsTable" class="divide-y"></tbody>
+            <tbody id="visitorsTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -382,16 +427,141 @@
       <!-- NOTICES -->
       <section id="tab-notices" class="tab-section hidden space-y-6">
         <div class="flex justify-between items-center">
-          <h1 class="text-2xl font-bold">Society Notice Board</h1>
-          <button onclick="toggleModal('noticeModal', true)" class="manager-only bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ Publish Notice</button>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Society Notice Board</h1>
+          <button onclick="toggleModal('noticeModal', true)" class="manager-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">+ Publish Notice</button>
         </div>
         <div id="noticesList" class="space-y-4"></div>
       </section>
+
+      <!-- FEEDBACK & SUGGESTIONS (FOR ALL SOCIETY USERS) -->
+      <section id="tab-feedback" class="tab-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Feedback & Suggestions</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Help us improve your experience — share feature ideas, improvements, or report an issue.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <form onsubmit="submitFeedback(event)" class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4 h-fit">
+            <h3 class="font-bold text-slate-800">Send Feedback to Product Team</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Category</label>
+              <select name="category" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="SUGGESTION">General Suggestion</option>
+                <option value="FEATURE_REQUEST">New Feature Request</option>
+                <option value="UI_UX">Design / Usability Improvement</option>
+                <option value="BUG_REPORT">Report an Issue / Bug</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Subject</label>
+              <input name="subject" required minlength="3" maxlength="120" placeholder="Short summary of your idea..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Details</label>
+              <textarea name="message" required minlength="5" rows="4" placeholder="Tell us what would make this portal better for you..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">Submit Feedback</button>
+          </form>
+
+          <div class="lg:col-span-3 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+            <h3 class="font-bold text-slate-800">Your Submitted Suggestions</h3>
+            <div id="myFeedbackList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
-  <!-- MODALS (PART 1) -->
-  <div id="upiModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitUtrClaim(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+
+  <!-- MODALS -->
+  <!-- EDIT SOCIETY MODAL (SUPER ADMIN) -->
+  <div id="editSocietyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitEditSociety(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <h3 class="text-lg font-bold">Edit Society Details</h3>
+      <input type="hidden" id="editSocId" />
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2"><label class="text-xs text-slate-500">Society Name</label><input id="editSocName" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Code</label><input id="editSocCode" maxlength="4" required class="w-full border rounded-xl p-2 text-sm uppercase" /></div>
+      </div>
+      <div><label class="text-xs text-slate-500">Address</label><input id="editSocAddress" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">UPI ID</label><input id="editSocUpi" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Bank Account Name</label><input id="editSocBank" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Billing Mode</label><select id="editSocBillingMode" class="w-full border rounded-xl p-2 text-sm"><option value="PER_SQFT">PER_SQFT</option><option value="FIXED">FIXED</option></select></div>
+        <div><label class="text-xs text-slate-500">Rate / SqFt (₹)</label><input id="editSocRate" type="number" step="0.5" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Fixed Monthly (₹)</label><input id="editSocFixedFee" type="number" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Late Fee (₹)</label><input id="editSocLateFee" type="number" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">SaaS Plan</label><select id="editSocPlan" class="w-full border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO">PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select></div>
+        <div><label class="text-xs text-slate-500">Monthly Fee (₹)</label><input id="editSocFee" type="number" class="w-full border rounded-xl p-2 text-sm" /></div>
+      </div>
+      <div class="flex gap-4 pt-1">
+        <label class="flex items-center gap-2 text-sm"><input id="editSocGst" type="checkbox" /> 18% GST (>₹7,500)</label>
+        <label class="flex items-center gap-2 text-sm"><input id="editSocActive" type="checkbox" /> Active</label>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('editSocietyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- EDIT PLATFORM USER MODAL (SUPER ADMIN) -->
+  <div id="editSuperUserModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitEditSuperUser(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">Edit User Account</h3>
+      <input type="hidden" id="editSuId" />
+      <div><label class="text-xs text-slate-500">Full Name</label><input id="editSuName" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div><label class="text-xs text-slate-500">Email</label><input id="editSuEmail" type="email" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Phone</label><input id="editSuPhone" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div>
+          <label class="text-xs text-slate-500">Role</label>
+          <select id="editSuRole" class="w-full border rounded-xl p-2 text-sm">
+            <option value="OWNER">OWNER</option><option value="TENANT">TENANT</option>
+            <option value="SECURITY">SECURITY</option><option value="TREASURER">TREASURER</option>
+            <option value="SECRETARY">SECRETARY</option><option value="ACCOUNTANT">ACCOUNTANT</option>
+            <option value="PRESIDENT">PRESIDENT</option><option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+      </div>
+      <div><label class="text-xs text-slate-500">New Password (leave blank to keep unchanged)</label><input id="editSuPassword" type="text" minlength="6" placeholder="Min 6 chars (Optional)" class="w-full border rounded-xl p-2 text-sm" /></div>
+      <label class="flex items-center gap-2 text-sm pt-1"><input id="editSuActive" type="checkbox" /> Account Active</label>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('editSuperUserModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Update User</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- FEEDBACK REPLY MODAL (SUPER ADMIN) -->
+  <div id="feedbackReplyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitFeedbackReply(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">Update Feedback Status & Reply</h3>
+      <input type="hidden" id="fbReplyId" />
+      <p id="fbReplySubject" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl"></p>
+      <div>
+        <label class="text-xs text-slate-500">Status</label>
+        <select id="fbReplyStatus" class="w-full border rounded-xl p-2 text-sm">
+          <option value="NEW">NEW</option>
+          <option value="IN_REVIEW">IN_REVIEW</option>
+          <option value="PLANNED">PLANNED</option>
+          <option value="COMPLETED">COMPLETED</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Note / Reply to User</label>
+        <textarea id="fbReplyText" rows="3" placeholder="Write your response or update..." class="w-full border rounded-xl p-2 text-sm"></textarea>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('feedbackReplyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Update</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- UPI & UTR CLAIM MODAL -->
+  <div id="upiModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitUtrClaim(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold text-center">Pay via UPI & Submit UTR</h3>
       <p id="upiInvoiceInfo" class="text-xs text-center text-slate-600 font-medium"></p>
       <div id="upiQrBox" class="flex justify-center p-3 bg-slate-50 rounded-xl border"></div>
@@ -399,243 +569,251 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-[11px] font-semibold text-slate-500">Amount Paid (₹)</label>
-          <input id="claimAmountInput" type="number" step="1" required class="w-full border rounded-lg px-3 py-1.5 text-sm" />
+          <input id="claimAmountInput" type="number" step="1" required class="w-full border rounded-xl px-3 py-1.5 text-sm" />
         </div>
         <div>
           <label class="text-[11px] font-semibold text-slate-500">Mode</label>
-          <select id="claimModeInput" class="w-full border rounded-lg px-2 py-1.5 text-sm">
+          <select id="claimModeInput" class="w-full border rounded-xl px-2 py-1.5 text-sm">
             <option value="UPI">UPI</option><option value="NEFT">NEFT</option><option value="IMPS">IMPS</option><option value="CHEQUE">CHEQUE</option>
           </select>
         </div>
       </div>
-      <input id="upiTxnInput" type="text" required minlength="6" placeholder="UTR / Transaction Ref No (Required)" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
-      <input id="claimRemarksInput" type="text" placeholder="Remarks (Optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="upiTxnInput" type="text" required minlength="6" placeholder="UTR / Transaction Ref No (Required)" class="w-full border rounded-xl px-3 py-2 text-sm uppercase" />
+      <input id="claimRemarksInput" type="text" placeholder="Remarks (Optional)" class="w-full border rounded-xl px-3 py-2 text-sm" />
       <div class="flex gap-2 pt-1">
-        <button type="button" onclick="toggleModal('upiModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-sm font-semibold">Submit UTR</button>
+        <button type="button" onclick="toggleModal('upiModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-sm font-semibold">Submit UTR</button>
       </div>
     </form>
   </div>
 
-  <div id="cashModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitCashPayment(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+  <!-- TREASURER CASH/CHEQUE DIRECT PAYMENT MODAL -->
+  <div id="cashModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitCashPayment(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Record Offline Payment</h3>
       <p id="cashInvoiceInfo" class="text-xs text-slate-600"></p>
-      <input id="cashAmountInput" type="number" required class="w-full border rounded-lg p-2 text-sm" placeholder="Amount (₹)" />
-      <select id="cashModeInput" class="w-full border rounded-lg p-2 text-sm">
+      <input id="cashAmountInput" type="number" required class="w-full border rounded-xl p-2 text-sm" placeholder="Amount (₹)" />
+      <select id="cashModeInput" class="w-full border rounded-xl p-2 text-sm">
         <option value="CASH">CASH</option><option value="CHEQUE">CHEQUE</option><option value="BANK">BANK TRANSFER</option>
       </select>
-      <input id="cashRefInput" type="text" placeholder="Cheque No / Voucher Ref" class="w-full border rounded-lg p-2 text-sm" />
+      <input id="cashRefInput" type="text" placeholder="Cheque No / Voucher Ref" class="w-full border rounded-xl p-2 text-sm" />
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('cashModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Receipt</button>
+        <button type="button" onclick="toggleModal('cashModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Receipt</button>
       </div>
     </form>
   </div>
 
-  <div id="passwordModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitChangePassword(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="passwordModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitChangePassword(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Change Your Password</h3>
-      <input name="currentPassword" type="password" placeholder="Current Password" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="newPassword" type="password" minlength="8" placeholder="New Password (min 8 chars)" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="currentPassword" type="password" placeholder="Current Password" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="newPassword" type="password" minlength="8" placeholder="New Password (min 8 chars)" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('passwordModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Update</button>
+        <button type="button" onclick="toggleModal('passwordModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Update</button>
       </div>
     </form>
   </div>
 
-  <div id="userModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitUser(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <!-- CREATE USER MODAL -->
+  <div id="userModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitUser(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Create User Account</h3>
-      <input name="name" placeholder="Full Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="email" type="email" placeholder="Email Address" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="name" placeholder="Full Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="email" type="email" placeholder="Email Address" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="phone" placeholder="Mobile Number" required class="border rounded-lg p-2 text-sm" />
-        <input name="password" type="text" placeholder="Temp Password (min 6)" required minlength="6" class="border rounded-lg p-2 text-sm" />
+        <input name="phone" placeholder="Mobile Number" required class="border rounded-xl p-2 text-sm" />
+        <input name="password" type="text" placeholder="Temp Password (min 6)" required minlength="6" class="border rounded-xl p-2 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <select name="role" class="border rounded-lg p-2 text-sm">
+        <select name="role" class="border rounded-xl p-2 text-sm">
           <option value="OWNER">OWNER</option><option value="TENANT">TENANT</option>
           <option value="SECURITY">SECURITY</option><option value="TREASURER">TREASURER</option>
           <option value="SECRETARY">SECRETARY</option><option value="ACCOUNTANT">ACCOUNTANT</option>
           <option value="PRESIDENT">PRESIDENT</option><option value="ADMIN">ADMIN</option>
         </select>
-        <select id="userFlatSelect" name="flatId" class="border rounded-lg p-2 text-sm"></select>
+        <select id="userFlatSelect" name="flatId" class="border rounded-xl p-2 text-sm"></select>
       </div>
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('userModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Create User</button>
+        <button type="button" onclick="toggleModal('userModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Create User</button>
       </div>
     </form>
   </div>
 
-  <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <!-- ASSOCIATION SETTINGS MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Billing & Bank Settings</h3>
-      <div><label class="text-xs text-slate-500">Society UPI ID</label><input id="setUpiId" name="upiId" required class="w-full border rounded-lg p-2 text-sm" /></div>
-      <div><label class="text-xs text-slate-500">Bank Account Name (for Ledger)</label><input id="setBankName" name="bankAccountName" required class="w-full border rounded-lg p-2 text-sm" /></div>
+      <div><label class="text-xs text-slate-500">Society UPI ID</label><input id="setUpiId" name="upiId" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div><label class="text-xs text-slate-500">Bank Account Name (for Ledger)</label><input id="setBankName" name="bankAccountName" required class="w-full border rounded-xl p-2 text-sm" /></div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-xs text-slate-500">Billing Mode</label><select id="setBillingMode" name="billingMode" class="w-full border rounded-lg p-2 text-sm"><option value="PER_SQFT">Per Sq.Ft</option><option value="FIXED">Fixed Monthly</option></select></div>
-        <div><label class="text-xs text-slate-500">Rate / Sq.Ft (₹)</label><input id="setRate" name="ratePerSqFt" type="number" step="0.5" class="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label class="text-xs text-slate-500">Fixed Monthly Fee (₹)</label><input id="setFixedFee" name="fixedMonthlyFee" type="number" class="w-full border rounded-lg p-2 text-sm" /></div>
-        <div><label class="text-xs text-slate-500">Late Fee Penalty (₹)</label><input id="setLateFee" name="lateFeeAmount" type="number" class="w-full border rounded-lg p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Billing Mode</label><select id="setBillingMode" name="billingMode" class="w-full border rounded-xl p-2 text-sm"><option value="PER_SQFT">Per Sq.Ft</option><option value="FIXED">Fixed Monthly</option></select></div>
+        <div><label class="text-xs text-slate-500">Rate / Sq.Ft (₹)</label><input id="setRate" name="ratePerSqFt" type="number" step="0.5" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Fixed Monthly Fee (₹)</label><input id="setFixedFee" name="fixedMonthlyFee" type="number" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Late Fee Penalty (₹)</label><input id="setLateFee" name="lateFeeAmount" type="number" class="w-full border rounded-xl p-2 text-sm" /></div>
       </div>
       <label class="flex items-center gap-2 text-sm"><input id="setGst" type="checkbox" /> Apply 18% GST on bills > ₹7,500</label>
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="toggleModal('settingsModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Settings</button>
+        <button type="button" onclick="toggleModal('settingsModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Settings</button>
       </div>
     </form>
   </div>
 
-  <div id="staffModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitStaff(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+  <!-- STAFF & VENDOR MODALS -->
+  <div id="staffModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitStaff(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Add Society Staff</h3>
-      <input name="name" placeholder="Staff Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="phone" placeholder="Mobile" required class="w-full border rounded-lg p-2 text-sm" />
-      <select name="role" class="w-full border rounded-lg p-2 text-sm"><option>Security Guard</option><option>Housekeeping</option><option>Electrician</option><option>Plumber</option><option>Manager</option></select>
+      <input name="name" placeholder="Staff Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="phone" placeholder="Mobile" required class="w-full border rounded-xl p-2 text-sm" />
+      <select name="role" class="w-full border rounded-xl p-2 text-sm"><option>Security Guard</option><option>Housekeeping</option><option>Electrician</option><option>Plumber</option><option>Manager</option></select>
       <div class="grid grid-cols-2 gap-2">
-        <input name="monthlySalary" type="number" placeholder="Salary (₹)" required class="border rounded-lg p-2 text-sm" />
-        <input name="shift" placeholder="Shift (Day/Night)" class="border rounded-lg p-2 text-sm" />
+        <input name="monthlySalary" type="number" placeholder="Salary (₹)" required class="border rounded-xl p-2 text-sm" />
+        <input name="shift" placeholder="Shift (Day/Night)" class="border rounded-xl p-2 text-sm" />
       </div>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('staffModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('staffModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save</button></div>
     </form>
   </div>
 
-  <div id="vendorModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitVendor(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3">
+  <div id="vendorModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitVendor(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Add Vendor / AMC</h3>
-      <input name="companyName" placeholder="Company Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="serviceType" placeholder="Service (Lift / CCTV / DG)" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="contactPerson" placeholder="Contact Person" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="phone" placeholder="Phone" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="companyName" placeholder="Company Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="serviceType" placeholder="Service (Lift / CCTV / DG)" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="contactPerson" placeholder="Contact Person" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="phone" placeholder="Phone" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="amcAmount" type="number" placeholder="AMC Amount (₹)" class="border rounded-lg p-2 text-sm" />
-        <input name="contractEnd" type="date" class="border rounded-lg p-2 text-sm" />
+        <input name="amcAmount" type="number" placeholder="AMC Amount (₹)" class="border rounded-xl p-2 text-sm" />
+        <input name="contractEnd" type="date" class="border rounded-xl p-2 text-sm" />
       </div>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('vendorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-slate-800 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('vendorModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-slate-800 text-white py-2 rounded-xl text-sm font-semibold">Save</button></div>
     </form>
   </div>
-  <!-- MODALS (PART 2) -->
-  <div id="societyModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto">
+
+  <!-- ONBOARD SOCIETY MODAL (SUPER ADMIN) -->
+  <div id="societyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
       <h3 class="text-lg font-bold">Onboard New Apartment Society</h3>
-      <input name="name" placeholder="Society Name" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="name" placeholder="Society Name" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="shortCode" placeholder="Logo Code (LR)" maxlength="4" required class="border rounded-lg p-2 text-sm" />
-        <input name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-lg p-2 text-sm" />
+        <input name="shortCode" placeholder="Logo Code (EH)" maxlength="4" required class="border rounded-xl p-2 text-sm" />
+        <input name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-xl p-2 text-sm" />
       </div>
-      <input name="address" placeholder="Full Address" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="upiId" placeholder="Society UPI ID" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="address" placeholder="Full Address" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="upiId" placeholder="Society UPI ID" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <select name="subscriptionPlan" class="border rounded-lg p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
-        <input name="monthlySaasFee" type="number" value="2500" class="border rounded-lg p-2 text-sm" />
+        <select name="subscriptionPlan" class="border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
+        <input name="monthlySaasFee" type="number" value="2500" class="border rounded-xl p-2 text-sm" />
       </div>
       <hr />
       <p class="text-xs font-semibold text-slate-500 uppercase">Initial Society Admin Login</p>
-      <input name="adminName" placeholder="Admin Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="adminEmail" type="email" placeholder="Admin Email" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="adminName" placeholder="Admin Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="adminEmail" type="email" placeholder="Admin Email" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="adminPhone" placeholder="Phone" required class="border rounded-lg p-2 text-sm" />
-        <input name="adminPassword" placeholder="Temp Password" required minlength="6" class="border rounded-lg p-2 text-sm" />
+        <input name="adminPhone" placeholder="Phone" required class="border rounded-xl p-2 text-sm" />
+        <input name="adminPassword" placeholder="Temp Password" required minlength="6" class="border rounded-xl p-2 text-sm" />
       </div>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg text-sm font-semibold">Create Society</button></div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Create Society</button></div>
     </form>
   </div>
 
-  <div id="pollModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitPoll(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <!-- POLL, DOC, FLAT, EXPENSE, COMPLAINT, VISITOR, NOTICE MODALS -->
+  <div id="pollModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitPoll(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Create AGM / Association Poll</h3>
-      <select name="meetingType" class="w-full border rounded-lg p-2 text-sm"><option value="AGM">AGM Resolution</option><option value="COMMITTEE">Executive Committee</option><option value="GENERAL">General Poll</option></select>
-      <input name="title" placeholder="Poll Title" required class="w-full border rounded-lg p-2 text-sm" />
-      <textarea name="description" placeholder="Proposal details..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <input name="optionsText" value="Yes - Approve, No - Reject, Abstain" required class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('pollModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Launch Poll</button></div>
+      <select name="meetingType" class="w-full border rounded-xl p-2 text-sm"><option value="AGM">AGM Resolution</option><option value="COMMITTEE">Executive Committee</option><option value="GENERAL">General Poll</option></select>
+      <input name="title" placeholder="Poll Title" required class="w-full border rounded-xl p-2 text-sm" />
+      <textarea name="description" placeholder="Proposal details..." required class="w-full border rounded-xl p-2 text-sm"></textarea>
+      <input name="optionsText" value="Yes - Approve, No - Reject, Abstain" required class="w-full border rounded-xl p-2 text-sm" />
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('pollModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Launch Poll</button></div>
     </form>
   </div>
 
-  <div id="docModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitDocument(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="docModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitDocument(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Upload to Document Vault</h3>
-      <input id="docTitle" placeholder="Document Title" required class="w-full border rounded-lg p-2 text-sm" />
-      <select id="docCategory" class="w-full border rounded-lg p-2 text-sm">
+      <input id="docTitle" placeholder="Document Title" required class="w-full border rounded-xl p-2 text-sm" />
+      <select id="docCategory" class="w-full border rounded-xl p-2 text-sm">
         <option value="BYE_LAWS">Bye-Laws / Registration</option><option value="AGM_MINUTES">AGM Minutes</option>
         <option value="AUDIT_REPORT">Audit Report</option><option value="INSURANCE">Insurance Policy</option>
         <option value="VENDOR_AMC">Vendor AMC</option><option value="NOC">NOC / Ownership</option>
       </select>
-      <div><label class="block text-xs text-slate-500 mb-1">Upload PDF/Image (Max 1.5 MB)</label><input id="docFile" type="file" accept=".pdf,image/*" class="w-full text-xs border rounded-lg p-2" /></div>
-      <input id="docUrl" type="url" placeholder="OR Paste Google Drive / Cloud Link" class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('docModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save Document</button></div>
+      <div><label class="block text-xs text-slate-500 mb-1">Upload PDF/Image (Max 1.5 MB)</label><input id="docFile" type="file" accept=".pdf,image/*" class="w-full text-xs border rounded-xl p-2" /></div>
+      <input id="docUrl" type="url" placeholder="OR Paste Google Drive / Cloud Link" class="w-full border rounded-xl p-2 text-sm" />
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('docModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Document</button></div>
     </form>
   </div>
 
-  <div id="flatModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitFlat(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="flatModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitFlat(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Add Flat & Owner</h3>
       <div class="grid grid-cols-2 gap-2">
-        <input name="tower" placeholder="Tower (A)" required class="border rounded-lg p-2 text-sm" />
-        <input name="floor" type="number" placeholder="Floor (1)" required class="border rounded-lg p-2 text-sm" />
-        <input name="flatNumber" placeholder="Flat No (A-101)" required class="border rounded-lg p-2 text-sm" />
-        <select name="flatType" class="border rounded-lg p-2 text-sm"><option>1BHK</option><option selected>2BHK</option><option>3BHK</option><option>4BHK</option></select>
-        <input name="areaSqFt" type="number" placeholder="Area SqFt" required class="border rounded-lg p-2 text-sm" />
-        <select name="occupancyStatus" class="border rounded-lg p-2 text-sm"><option value="OCCUPIED">OCCUPIED</option><option value="VACANT">VACANT</option></select>
+        <input name="tower" placeholder="Tower (A)" required class="border rounded-xl p-2 text-sm" />
+        <input name="floor" type="number" placeholder="Floor (1)" required class="border rounded-xl p-2 text-sm" />
+        <input name="flatNumber" placeholder="Flat No (A-101)" required class="border rounded-xl p-2 text-sm" />
+        <select name="flatType" class="border rounded-xl p-2 text-sm"><option>1BHK</option><option selected>2BHK</option><option>3BHK</option><option>4BHK</option></select>
+        <input name="areaSqFt" type="number" placeholder="Area SqFt" required class="border rounded-xl p-2 text-sm" />
+        <select name="occupancyStatus" class="border rounded-xl p-2 text-sm"><option value="OCCUPIED">OCCUPIED</option><option value="VACANT">VACANT</option></select>
       </div>
-      <input name="ownerName" placeholder="Owner Full Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="ownerMobile" placeholder="Mobile Number" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="residentName" placeholder="Resident Name (if Tenant)" class="w-full border rounded-lg p-2 text-sm" />
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('flatModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+      <input name="ownerName" placeholder="Owner Full Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="ownerMobile" placeholder="Mobile Number" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="residentName" placeholder="Resident Name (if Tenant)" class="w-full border rounded-xl p-2 text-sm" />
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('flatModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save</button></div>
     </form>
   </div>
 
-  <div id="expenseModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="expenseModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Record Expense</h3>
-      <input name="category" placeholder="Category (e.g. Electricity)" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="vendorName" placeholder="Vendor Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="description" placeholder="Description" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="category" placeholder="Category (e.g. Electricity)" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="vendorName" placeholder="Vendor Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="description" placeholder="Description" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="amount" type="number" placeholder="Amount (₹)" required class="border rounded-lg p-2 text-sm" />
-        <select name="mode" class="border rounded-lg p-2 text-sm"><option value="BANK">BANK</option><option value="UPI">UPI</option><option value="CASH">CASH</option></select>
+        <input name="amount" type="number" placeholder="Amount (₹)" required class="border rounded-xl p-2 text-sm" />
+        <select name="mode" class="border rounded-xl p-2 text-sm"><option value="BANK">BANK</option><option value="UPI">UPI</option><option value="CASH">CASH</option></select>
       </div>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('expenseModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-rose-600 text-white py-2 rounded-lg text-sm font-semibold">Save</button></div>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('expenseModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-rose-600 text-white py-2 rounded-xl text-sm font-semibold">Save</button></div>
     </form>
   </div>
 
-  <div id="complaintModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitComplaint(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="complaintModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitComplaint(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Submit Complaint</h3>
-      <select name="category" class="w-full border rounded-lg p-2 text-sm"><option>Plumbing</option><option>Electricity</option><option>Lift</option><option>Cleaning</option><option>Security</option></select>
-      <input name="title" placeholder="Issue Title" required class="w-full border rounded-lg p-2 text-sm" />
-      <textarea name="description" placeholder="Describe issue..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <select id="complaintFlatSelect" name="flatId" class="manager-only w-full border rounded-lg p-2 text-sm"></select>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('complaintModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Submit</button></div>
+      <select name="category" class="w-full border rounded-xl p-2 text-sm"><option>Plumbing</option><option>Electricity</option><option>Lift</option><option>Cleaning</option><option>Security</option></select>
+      <input name="title" placeholder="Issue Title" required class="w-full border rounded-xl p-2 text-sm" />
+      <textarea name="description" placeholder="Describe issue..." required class="w-full border rounded-xl p-2 text-sm"></textarea>
+      <select id="complaintFlatSelect" name="flatId" class="manager-only w-full border rounded-xl p-2 text-sm"></select>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('complaintModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Submit</button></div>
     </form>
   </div>
 
-  <div id="visitorModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitVisitor(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="visitorModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitVisitor(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Gate Visitor Entry</h3>
-      <input name="name" placeholder="Visitor Name" required class="w-full border rounded-lg p-2 text-sm" />
-      <input name="phone" placeholder="Mobile Number" required class="w-full border rounded-lg p-2 text-sm" />
+      <input name="name" placeholder="Visitor Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input name="phone" placeholder="Mobile Number" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <select name="purpose" class="border rounded-lg p-2 text-sm"><option>Guest</option><option>Delivery</option><option>Cab</option><option>Maid</option></select>
-        <input name="vehicleNo" placeholder="Vehicle No (Optional)" class="border rounded-lg p-2 text-sm" />
+        <select name="purpose" class="border rounded-xl p-2 text-sm"><option>Guest</option><option>Delivery</option><option>Cab</option><option>Maid</option></select>
+        <input name="vehicleNo" placeholder="Vehicle No (Optional)" class="border rounded-xl p-2 text-sm" />
       </div>
-      <select id="visitorFlatSelect" name="flatId" required class="w-full border rounded-lg p-2 text-sm"></select>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('visitorModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-amber-600 text-white py-2 rounded-lg text-sm font-semibold">Log Entry</button></div>
+      <select id="visitorFlatSelect" name="flatId" required class="w-full border rounded-xl p-2 text-sm"></select>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('visitorModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-amber-600 text-white py-2 rounded-xl text-sm font-semibold">Log Entry</button></div>
     </form>
   </div>
 
-  <div id="noticeModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitNotice(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+  <div id="noticeModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitNotice(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">Publish Notice</h3>
-      <input name="title" placeholder="Notice Title" required class="w-full border rounded-lg p-2 text-sm" />
-      <select name="category" class="w-full border rounded-lg p-2 text-sm"><option>Maintenance</option><option>Meeting</option><option>Festival</option><option>Emergency</option></select>
-      <textarea name="message" rows="3" placeholder="Notice details..." required class="w-full border rounded-lg p-2 text-sm"></textarea>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('noticeModal', false)" class="flex-1 border py-2 rounded-lg text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold">Publish</button></div>
+      <input name="title" placeholder="Notice Title" required class="w-full border rounded-xl p-2 text-sm" />
+      <select name="category" class="w-full border rounded-xl p-2 text-sm"><option>Maintenance</option><option>Meeting</option><option>Festival</option><option>Emergency</option></select>
+      <textarea name="message" rows="3" placeholder="Notice details..." required class="w-full border rounded-xl p-2 text-sm"></textarea>
+      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('noticeModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Publish</button></div>
     </form>
   </div>
+
   <script>
     let token = localStorage.getItem('token');
     let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
@@ -644,6 +822,7 @@
     let superSocietyCache = {};
     let superUsersList = [];
     let superUserCache = {};
+    let superFeedbackCache = {};
     let chartInstance = null;
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -680,16 +859,12 @@
         a.download = filename;
         a.click();
         URL.revokeObjectURL(a.href);
-      } catch (err) { showToast(err.message, 'error'); }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
-
-    function quickLogin(email) {
-      document.getElementById('loginEmail').value = email;
-      document.getElementById('loginPassword').value = '123456';
-      document.getElementById('loginForm').dispatchEvent(new Event('submit'));
-    }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -706,7 +881,9 @@
         localStorage.setItem('token', token);
         localStorage.setItem('user', JSON.stringify(currentUser));
         initApp();
-      } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+      } catch (err) {
+        errEl.textContent = err.message; errEl.classList.remove('hidden');
+      }
     });
 
     function logout() {
@@ -740,10 +917,10 @@
       const isAdminAny = isManager || isFinance;
       const isSecurity = r === 'SECURITY';
 
-      document.getElementById('societyName').textContent = isSuper ? 'SaaS Platform HQ' : (currentUser.association?.name || 'Apartment SaaS');
+      document.getElementById('societyName').textContent = isSuper ? 'NivasDesk Admin' : (currentUser.association?.name || 'NivasDesk');
       document.getElementById('userRoleBadge').textContent = r;
       document.getElementById('userNameDisplay').textContent = currentUser.name;
-      document.getElementById('userFlatDisplay').textContent = isSuper ? 'All Societies' : (currentUser.flatNumber ? `Flat ${currentUser.flatNumber}` : 'Management');
+      document.getElementById('userFlatDisplay').textContent = isSuper ? 'Control Center' : (currentUser.flatNumber ? `Flat ${currentUser.flatNumber}` : 'Committee / Staff');
       document.getElementById('mustChangePwdBanner').classList.toggle('hidden', !currentUser.mustChangePassword);
 
       document.querySelectorAll('.manager-only').forEach(el => el.classList.toggle('hidden', !isManager));
@@ -751,7 +928,7 @@
       document.querySelectorAll('.security-admin-only').forEach(el => el.classList.toggle('hidden', !(isManager || isSecurity)));
 
       const tabs = isSuper
-        ? [{ id: 'superadmin', label: 'Super Admin Panel', show: true }]
+        ? [{ id: 'superadmin', label: 'Control Center', show: true }]
         : [
             { id: 'dashboard', label: 'Dashboard', show: true },
             { id: 'flats', label: 'Flats & Residents', show: !isSecurity },
@@ -764,16 +941,22 @@
             { id: 'complaints', label: 'Complaints', show: !isSecurity },
             { id: 'visitors', label: 'Security Gate', show: true },
             { id: 'notices', label: 'Notices', show: true },
+            { id: 'feedback', label: 'Feedback & Ideas', show: true },
           ].filter(t => t.show);
 
-      document.getElementById('navMenu').innerHTML = tabs.map(t => `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap hover:bg-slate-800 transition">${t.label}</button>`).join('');
+      document.getElementById('navMenu').innerHTML = tabs.map(t => `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap text-slate-300 hover:bg-slate-800/80 hover:text-white transition">${t.label}</button>`).join('');
       switchTab(isSuper ? 'superadmin' : isSecurity ? 'visitors' : 'dashboard');
     }
 
     function switchTab(tabId) {
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('bg-indigo-600', b.dataset.tab === tabId));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('shadow-md', active);
+      });
 
       if (tabId === 'superadmin') loadSuperAdmin();
       if (tabId === 'dashboard') loadDashboard();
@@ -787,38 +970,104 @@
       if (tabId === 'complaints') { loadComplaints(); loadFlatsDropdown(); }
       if (tabId === 'visitors') { loadVisitors(); loadFlatsDropdown(); }
       if (tabId === 'notices') loadNotices();
+      if (tabId === 'feedback') loadFeedback();
     }
+
+    // --- Super Admin ---
     async function loadSuperAdmin() {
       try {
-        const [d, users] = await Promise.all([api('/api/superadmin/overview'), api('/api/superadmin/users')]);
+        const [d, users, feedbacks] = await Promise.all([
+          api('/api/superadmin/overview'),
+          api('/api/superadmin/users'),
+          api('/api/superadmin/feedback').catch(() => []),
+        ]);
         superUsersList = users;
 
         const cards = [
-          { label: 'Total Societies', val: d.totalSocieties, color: 'text-purple-700' },
+          { label: 'Total Societies', val: d.totalSocieties, color: 'text-indigo-600' },
           { label: 'Active Societies', val: d.activeSocieties, color: 'text-emerald-600' },
-          { label: 'Total Flats Managed', val: d.totalFlats, color: 'text-indigo-600' },
-          { label: 'Monthly SaaS MRR', val: fmt(d.monthlyMrr), color: 'text-slate-900' },
+          { label: 'Total Flats', val: d.totalFlats, color: 'text-slate-900' },
+          { label: 'Monthly MRR', val: fmt(d.monthlyMrr), color: 'text-purple-700' },
+          { label: 'New Feedback', val: d.newFeedbackCount || 0, color: 'text-amber-600' },
         ];
-        document.getElementById('superKpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
+        document.getElementById('superKpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p><p class="text-2xl font-extrabold mt-1 ${c.color}">${c.val}</p></div>`).join('');
 
         superSocietyCache = {};
         document.getElementById('societiesTable').innerHTML = d.societies.map(s => {
           superSocietyCache[s.id] = s;
           return `
-          <tr>
-            <td class="p-3 font-bold">${esc(s.name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span><br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span></td>
-            <td class="p-3">${s._count.flats} Flats • ${s._count.users} Users</td>
-            <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(s.subscriptionPlan)}</span> ${fmt(s.monthlySaasFee)}/mo</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.isActive ? 'ACTIVE' : 'SUSPENDED'}</span></td>
-            <td class="p-3 space-x-1 whitespace-nowrap">
-              <button onclick="manageSociety('${s.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">Manage</button>
-              <button onclick="toggleSocietyStatus('${s.id}', ${!s.isActive})" class="border px-2.5 py-1 rounded text-xs">${s.isActive ? 'Suspend' : 'Activate'}</button>
-              <button onclick="deleteSociety('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-medium">Delete</button>
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 font-bold text-slate-900">${esc(s.name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span><br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span></td>
+            <td class="p-3.5 text-slate-600">${s._count.flats} Flats • ${s._count.users} Users</td>
+            <td class="p-3.5"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(s.subscriptionPlan)}</span> ${fmt(s.monthlySaasFee)}/mo</td>
+            <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${s.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.isActive ? 'ACTIVE' : 'SUSPENDED'}</span></td>
+            <td class="p-3.5 space-x-1 whitespace-nowrap">
+              <button onclick="manageSociety('${s.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Manage</button>
+              <button onclick="openEditSocietyModal('${s.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Edit</button>
+              <button onclick="toggleSocietyStatus('${s.id}', ${!s.isActive})" class="border border-slate-200 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs">${s.isActive ? 'Suspend' : 'Activate'}</button>
+              <button onclick="deleteSociety('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Delete</button>
             </td>
           </tr>`;
         }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No societies onboarded</td></tr>';
 
         renderSuperUsers();
+        renderSuperFeedback(feedbacks);
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function seedDemoSociety() {
+      try {
+        const res = await api('/api/superadmin/seed-demo', { method: 'POST' });
+        showToast(res.message);
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openEditSocietyModal(id) {
+      const s = superSocietyCache[id];
+      if (!s) return;
+      document.getElementById('editSocId').value = s.id;
+      document.getElementById('editSocName').value = s.name;
+      document.getElementById('editSocCode').value = s.shortCode;
+      document.getElementById('editSocAddress').value = s.address;
+      document.getElementById('editSocUpi').value = s.upiId;
+      document.getElementById('editSocBank').value = s.bankAccountName || 'Association Bank A/c';
+      document.getElementById('editSocBillingMode').value = s.billingMode || 'PER_SQFT';
+      document.getElementById('editSocRate').value = s.ratePerSqFt;
+      document.getElementById('editSocFixedFee').value = s.fixedMonthlyFee;
+      document.getElementById('editSocLateFee').value = s.lateFeeAmount;
+      document.getElementById('editSocPlan').value = s.subscriptionPlan;
+      document.getElementById('editSocFee').value = s.monthlySaasFee;
+      document.getElementById('editSocGst').checked = Boolean(s.gstApplicable);
+      document.getElementById('editSocActive').checked = Boolean(s.isActive);
+      toggleModal('editSocietyModal', true);
+    }
+
+    async function submitEditSociety(e) {
+      e.preventDefault();
+      const id = document.getElementById('editSocId').value;
+      try {
+        await api(`/api/superadmin/societies/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: document.getElementById('editSocName').value,
+            shortCode: document.getElementById('editSocCode').value,
+            address: document.getElementById('editSocAddress').value,
+            upiId: document.getElementById('editSocUpi').value,
+            bankAccountName: document.getElementById('editSocBank').value,
+            billingMode: document.getElementById('editSocBillingMode').value,
+            ratePerSqFt: document.getElementById('editSocRate').value,
+            fixedMonthlyFee: document.getElementById('editSocFixedFee').value,
+            lateFeeAmount: document.getElementById('editSocLateFee').value,
+            subscriptionPlan: document.getElementById('editSocPlan').value,
+            monthlySaasFee: document.getElementById('editSocFee').value,
+            gstApplicable: document.getElementById('editSocGst').checked,
+            isActive: document.getElementById('editSocActive').checked,
+          }),
+        });
+        toggleModal('editSocietyModal', false);
+        showToast('Society details updated');
+        loadSuperAdmin();
       } catch (err) { showToast(err.message, 'error'); }
     }
 
@@ -831,16 +1080,121 @@
       superUserCache = {};
       document.getElementById('superUsersTable').innerHTML = filtered.map(u => {
         superUserCache[u.id] = u;
-        const canDelete = u.id !== currentUser.id && u.role !== 'SUPER_ADMIN';
+        const canModify = u.id !== currentUser.id && u.role !== 'SUPER_ADMIN';
         return `
-        <tr>
-          <td class="p-3 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
-          <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
-          <td class="p-3">${u.association ? `${esc(u.association.name)} (${esc(u.association.shortCode)})` : '<span class="text-purple-600 font-semibold">Platform HQ</span>'}${u.flat ? ` <span class="text-xs text-slate-500">• ${esc(u.flat.flatNumber)}</span>` : ''}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
-          <td class="p-3">${canDelete ? `<button onclick="deleteSuperUser('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-medium">Delete</button>` : '<span class="text-xs text-slate-400">Protected</span>'}</td>
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="p-3.5 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
+          <td class="p-3.5"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
+          <td class="p-3.5">${u.association ? `${esc(u.association.name)} (${esc(u.association.shortCode)})` : '<span class="text-purple-600 font-semibold">Platform HQ</span>'}${u.flat ? ` <span class="text-xs text-slate-500">• ${esc(u.flat.flatNumber)}</span>` : ''}</td>
+          <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
+          <td class="p-3.5 space-x-1 whitespace-nowrap">
+            ${canModify ? `
+              <button onclick="openEditSuperUserModal('${u.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Edit</button>
+              <button onclick="deleteSuperUser('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Delete</button>
+            ` : '<span class="text-xs text-slate-400">Protected</span>'}
+          </td>
         </tr>`;
       }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No matching users found</td></tr>';
+    }
+
+    function openEditSuperUserModal(id) {
+      const u = superUserCache[id];
+      if (!u) return;
+      document.getElementById('editSuId').value = u.id;
+      document.getElementById('editSuName').value = u.name;
+      document.getElementById('editSuEmail').value = u.email;
+      document.getElementById('editSuPhone').value = u.phone;
+      document.getElementById('editSuRole').value = u.role;
+      document.getElementById('editSuPassword').value = '';
+      document.getElementById('editSuActive').checked = Boolean(u.isActive);
+      toggleModal('editSuperUserModal', true);
+    }
+
+    async function submitEditSuperUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('editSuId').value;
+      try {
+        await api(`/api/superadmin/users/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: document.getElementById('editSuName').value,
+            email: document.getElementById('editSuEmail').value,
+            phone: document.getElementById('editSuPhone').value,
+            role: document.getElementById('editSuRole').value,
+            isActive: document.getElementById('editSuActive').checked,
+            newPassword: document.getElementById('editSuPassword').value,
+          }),
+        });
+        toggleModal('editSuperUserModal', false);
+        showToast('User account updated');
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderSuperFeedback(list) {
+      document.getElementById('superFeedbackCount').textContent = `${list.length} Total`;
+      superFeedbackCache = {};
+      document.getElementById('superFeedbackTable').innerHTML = list.map(f => {
+        superFeedbackCache[f.id] = f;
+        const badge = f.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : f.status === 'PLANNED' ? 'bg-indigo-100 text-indigo-700' : f.status === 'IN_REVIEW' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+        return `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="p-3.5 align-top">
+            <span class="font-semibold text-slate-900">${esc(f.userName)}</span> <span class="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded font-semibold">${esc(f.userRole)}</span><br>
+            <span class="text-xs text-slate-400">${esc(f.userEmail)}</span><br>
+            <span class="text-xs text-indigo-600 font-medium">${esc(f.associationName || 'N/A')}</span>
+          </td>
+          <td class="p-3.5 align-top max-w-md">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${esc(f.category)}</span>
+            <p class="font-bold text-slate-800 mt-1">${esc(f.subject)}</p>
+            <p class="text-xs text-slate-600 mt-0.5 whitespace-pre-line">${esc(f.message)}</p>
+          </td>
+          <td class="p-3.5 align-top">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${esc(f.status)}</span>
+            ${f.adminReply ? `<p class="text-xs text-slate-600 mt-1.5 bg-slate-50 p-2 rounded-lg border"><strong>Reply:</strong> ${esc(f.adminReply)}</p>` : ''}
+          </td>
+          <td class="p-3.5 align-top space-x-1 whitespace-nowrap">
+            <button onclick="openFeedbackReplyModal('${f.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Reply / Status</button>
+            <button onclick="deleteFeedback('${f.id}')" class="border border-rose-200 text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg text-xs">Delete</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400 text-xs">No user feedback received yet</td></tr>';
+    }
+
+    function openFeedbackReplyModal(id) {
+      const f = superFeedbackCache[id];
+      if (!f) return;
+      document.getElementById('fbReplyId').value = f.id;
+      document.getElementById('fbReplySubject').textContent = `${f.subject} (by ${f.userName})`;
+      document.getElementById('fbReplyStatus').value = f.status;
+      document.getElementById('fbReplyText').value = f.adminReply || '';
+      toggleModal('feedbackReplyModal', true);
+    }
+
+    async function submitFeedbackReply(e) {
+      e.preventDefault();
+      const id = document.getElementById('fbReplyId').value;
+      try {
+        await api(`/api/superadmin/feedback/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: document.getElementById('fbReplyStatus').value,
+            adminReply: document.getElementById('fbReplyText').value,
+          }),
+        });
+        toggleModal('feedbackReplyModal', false);
+        showToast('Feedback updated');
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function deleteFeedback(id) {
+      if (!confirm('Delete this feedback entry?')) return;
+      try {
+        await api(`/api/superadmin/feedback/${id}`, { method: 'DELETE' });
+        showToast('Feedback deleted');
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function deleteSociety(id) {
@@ -892,37 +1246,70 @@
         localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(currentUser));
         initApp(); showToast(`Switched to ${data.user.association.name}`, 'info');
       } catch (err) { showToast(err.message, 'error'); }
-                                }
+    }
+
+    // --- Feedback (Regular Users) ---
+    async function loadFeedback() {
+      try {
+        const items = await api('/api/feedback/my');
+        document.getElementById('myFeedbackList').innerHTML = items.map(f => {
+          const badge = f.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : f.status === 'PLANNED' ? 'bg-indigo-100 text-indigo-700' : f.status === 'IN_REVIEW' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700';
+          return `
+          <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-1.5">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-white border px-2 py-0.5 rounded">${esc(f.category)}</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${badge}">${esc(f.status)}</span>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm">${esc(f.subject)}</h4>
+            <p class="text-xs text-slate-600">${esc(f.message)}</p>
+            ${f.adminReply ? `<div class="mt-2 p-2.5 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-900"><strong>Team Response:</strong> ${esc(f.adminReply)}</div>` : ''}
+          </div>`;
+        }).join('') || '<p class="text-sm text-slate-400">You have not submitted any feedback yet.</p>';
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function submitFeedback(e) {
+      e.preventDefault();
+      try {
+        await api('/api/feedback', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        e.target.reset();
+        showToast('Thank you! Your suggestion has been sent to our product team.');
+        loadFeedback();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- Dashboard ---
     async function loadDashboard() {
       try {
         const d = await api('/api/dashboard');
         const cards = [
-          { label: 'Total Flats', val: `${d.totalFlats} (${d.occupiedFlats} Occ)`, color: 'text-slate-900' },
-          { label: 'Collected', val: fmt(d.totalCollected), color: 'text-emerald-600' },
-          { label: 'Pending Dues', val: fmt(d.pendingDues), color: 'text-rose-600' },
-          { label: 'Tickets / Gate / UTRs', val: `${d.openComplaints} / ${d.pendingVisitors} / ${d.pendingClaims || 0}`, color: 'text-amber-600' },
+          { label: 'Total Flats', val: `${d.totalFlats} (${d.occupiedFlats} Occ)`, color: 'text-slate-900', border: 'border-t-indigo-500' },
+          { label: 'Collected', val: fmt(d.totalCollected), color: 'text-emerald-600', border: 'border-t-emerald-500' },
+          { label: 'Pending Dues', val: fmt(d.pendingDues), color: 'text-rose-600', border: 'border-t-rose-500' },
+          { label: 'Tickets / Gate / UTRs', val: `${d.openComplaints} / ${d.pendingVisitors} / ${d.pendingClaims || 0}`, color: 'text-amber-600', border: 'border-t-amber-500' },
         ];
-        document.getElementById('kpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold uppercase text-slate-400">${c.label}</p><p class="text-xl md:text-2xl font-bold mt-1 ${c.color}">${c.val}</p></div>`).join('');
-        document.getElementById('dashNotices').innerHTML = d.notices.map(n => `<div class="p-3 bg-slate-50 rounded-lg border-l-4 border-indigo-500"><p class="font-semibold text-slate-800">${esc(n.title)}</p><p class="text-xs text-slate-500 mt-0.5">${esc(n.message)}</p></div>`).join('') || '<p class="text-slate-400">No notices</p>';
+        document.getElementById('kpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 ${c.border}"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p><p class="text-xl md:text-2xl font-extrabold mt-1.5 ${c.color}">${c.val}</p></div>`).join('');
+        document.getElementById('dashNotices').innerHTML = d.notices.map(n => `<div class="p-3.5 bg-slate-50 rounded-xl border-l-4 border-indigo-500"><p class="font-semibold text-slate-800">${esc(n.title)}</p><p class="text-xs text-slate-500 mt-1">${esc(n.message)}</p></div>`).join('') || '<p class="text-slate-400">No notices</p>';
         const ctx = document.getElementById('financeChart').getContext('2d');
         if (chartInstance) chartInstance.destroy();
         chartInstance = new Chart(ctx, {
           type: 'bar',
-          data: { labels: ['Billed', 'Collected', 'Dues', 'Expenses'], datasets: [{ data: [d.totalBilled, d.totalCollected, d.pendingDues, d.totalExpenses], backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b'], borderRadius: 6 }] },
+          data: { labels: ['Billed', 'Collected', 'Dues', 'Expenses'], datasets: [{ data: [d.totalBilled, d.totalCollected, d.pendingDues, d.totalExpenses], backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b'], borderRadius: 8 }] },
           options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
         });
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    // --- Flats ---
     async function loadFlats() {
       const flats = await api('/api/flats');
       document.getElementById('flatsTable').innerHTML = flats.map(f => `
-        <tr>
-          <td class="p-3 font-bold">${esc(f.flatNumber)} <span class="text-xs font-normal text-slate-400">T-${esc(f.tower)} F-${f.floor}</span></td>
-          <td class="p-3">${esc(f.flatType)} (${f.areaSqFt} sqft)</td>
-          <td class="p-3">${esc(f.owners[0]?.name || '-')} <br><span class="text-xs text-slate-400">${esc(f.owners[0]?.mobile || '')}</span></td>
-          <td class="p-3">${f.residents[0] ? `${esc(f.residents[0].name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(f.residents[0].residentType)}</span>` : '<span class="text-slate-400">Vacant</span>'}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${f.occupancyStatus === 'OCCUPIED' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${esc(f.occupancyStatus)}</span></td>
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="p-3.5 font-bold">${esc(f.flatNumber)} <span class="text-xs font-normal text-slate-400">T-${esc(f.tower)} F-${f.floor}</span></td>
+          <td class="p-3.5">${esc(f.flatType)} (${f.areaSqFt} sqft)</td>
+          <td class="p-3.5">${esc(f.owners[0]?.name || '-')} <br><span class="text-xs text-slate-400">${esc(f.owners[0]?.mobile || '')}</span></td>
+          <td class="p-3.5">${f.residents[0] ? `${esc(f.residents[0].name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(f.residents[0].residentType)}</span>` : '<span class="text-slate-400">Vacant</span>'}</td>
+          <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${f.occupancyStatus === 'OCCUPIED' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${esc(f.occupancyStatus)}</span></td>
         </tr>`).join('');
     }
 
@@ -944,6 +1331,7 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    // --- Billing & UTR Verification ---
     async function loadBillingAndClaims() {
       try {
         const [invoices, claims] = await Promise.all([api('/api/invoices'), api('/api/payment-claims')]);
@@ -952,7 +1340,7 @@
         document.getElementById('pendingClaimsBadge').textContent = `${pendingCount} Pending`;
 
         document.getElementById('claimsTable').innerHTML = claims.map(c => `
-          <tr>
+          <tr class="hover:bg-slate-50/70 transition">
             <td class="p-2.5 font-semibold">${esc(c.flat.flatNumber)}<br><span class="text-xs font-normal text-slate-400">${esc(c.invoice.invoiceNo)}</span></td>
             <td class="p-2.5"><span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(c.mode)}: ${esc(c.utrNumber)}</span><br><span class="text-xs text-slate-400">By ${esc(c.submittedByName)}</span></td>
             <td class="p-2.5 font-bold">${fmt(c.amount)}</td>
@@ -962,8 +1350,8 @@
             </td>
             <td class="p-2.5 space-x-1">
               ${isFinance && c.status === 'PENDING' ? `
-                <button onclick="verifyClaim('${c.id}', 'APPROVE')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-medium">Approve</button>
-                <button onclick="verifyClaim('${c.id}', 'REJECT')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-medium">Reject</button>
+                <button onclick="verifyClaim('${c.id}', 'APPROVE')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Approve</button>
+                <button onclick="verifyClaim('${c.id}', 'REJECT')" class="bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Reject</button>
               ` : `<span class="text-xs text-slate-400">${c.verifiedByName ? 'By ' + esc(c.verifiedByName) : '-'}</span>`}
             </td>
           </tr>`).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">No UTR payment claims yet</td></tr>';
@@ -974,17 +1362,17 @@
           const due = i.totalAmount - i.paidAmount;
           const hasPendingClaim = i.paymentClaims?.some(c => c.status === 'PENDING');
           return `
-          <tr>
-            <td class="p-3 font-medium">${esc(i.invoiceNo)}<br><span class="text-xs text-slate-400">${esc(i.billingMonth)}</span></td>
-            <td class="p-3 font-semibold">${esc(i.flat.flatNumber)}</td>
-            <td class="p-3">${fmt(i.baseAmount + i.extraCharges)} ${i.lateFee > 0 ? `<span class="text-xs text-rose-600">+${fmt(i.lateFee)} Late</span>` : ''} ${i.gstAmount > 0 ? `<span class="text-xs text-amber-600">+${fmt(i.gstAmount)} GST</span>` : ''}</td>
-            <td class="p-3 font-bold">${fmt(i.totalAmount)} <span class="text-xs font-normal text-emerald-600">(Paid: ${fmt(i.paidAmount)})</span></td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(i.status)}</span></td>
-            <td class="p-3 flex flex-wrap gap-1.5">
-              <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded text-xs font-medium">PDF Bill</button>
-              ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded text-xs font-medium">${hasPendingClaim ? 'Submit Another UTR' : 'Pay UPI / UTR'}</button>` : ''}
-              ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded text-xs font-medium">Cash/Cheque</button>` : ''}
-              ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${esc(i.payments[0].receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-medium">PDF Receipt</button>` : ''}
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 font-medium">${esc(i.invoiceNo)}<br><span class="text-xs text-slate-400">${esc(i.billingMonth)}</span></td>
+            <td class="p-3.5 font-semibold">${esc(i.flat.flatNumber)}</td>
+            <td class="p-3.5">${fmt(i.baseAmount + i.extraCharges)} ${i.lateFee > 0 ? `<span class="text-xs text-rose-600">+${fmt(i.lateFee)} Late</span>` : ''} ${i.gstAmount > 0 ? `<span class="text-xs text-amber-600">+${fmt(i.gstAmount)} GST</span>` : ''}</td>
+            <td class="p-3.5 font-bold">${fmt(i.totalAmount)} <span class="text-xs font-normal text-emerald-600">(Paid: ${fmt(i.paidAmount)})</span></td>
+            <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(i.status)}</span></td>
+            <td class="p-3.5 flex flex-wrap gap-1.5">
+              <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-medium">PDF Bill</button>
+              ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${hasPendingClaim ? 'Submit Another UTR' : 'Pay UPI / UTR'}</button>` : ''}
+              ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Cash/Cheque</button>` : ''}
+              ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${esc(i.payments[0].receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">PDF Receipt</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -1014,7 +1402,8 @@
       document.getElementById('claimRemarksInput').value = '';
       const qrBox = document.getElementById('upiQrBox'); qrBox.innerHTML = '';
       const upiId = currentUser.association?.upiId || 'society@upi';
-      new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=RWA&am=${due}&tn=${inv.invoiceNo}&cu=INR`, width: 145, height: 145 });
+      const socName = encodeURIComponent(currentUser.association?.name || 'Society');
+      new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=${socName}&am=${due}&tn=${inv.invoiceNo}&cu=INR`, width: 145, height: 145 });
       toggleModal('upiModal', true);
     }
 
@@ -1074,15 +1463,26 @@
         });
         toggleModal('cashModal', false); showToast('Offline receipt recorded'); loadBillingAndClaims();
       } catch (err) { showToast(err.message, 'error'); }
-                                                                                                       }
+    }
+
+    // --- Accounting, Reports & Settings ---
     async function loadAccountingAndReports() {
       try {
         const [data, defaulters, logs] = await Promise.all([
-          api('/api/accounting'), api('/api/reports/defaulters'), api('/api/audit-logs').catch(() => []),
+          api('/api/accounting'),
+          api('/api/reports/defaulters'),
+          api('/api/audit-logs').catch(() => []),
         ]);
+
         document.getElementById('defaultersTable').innerHTML = defaulters.map(d => {
-          const waMsg = encodeURIComponent(`Namaste ${d.ownerName}, gentle reminder for Flat ${d.flatNumber} maintenance (${d.billingMonth}) due Rs.${d.dueAmount}. Please pay via Society Portal.`);
-          return `<tr><td class="py-2 font-medium">${esc(d.flatNumber)} • ${esc(d.ownerName)}<br><span class="text-xs text-slate-400">${esc(d.mobile)}</span></td><td class="py-2">${esc(d.billingMonth)}</td><td class="py-2 font-bold text-rose-600">${fmt(d.dueAmount)}</td><td class="py-2"><a href="https://wa.me/91${esc(d.mobile).replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded text-xs font-medium">WhatsApp Remind</a></td></tr>`;
+          const waMsg = encodeURIComponent(`Hello ${d.ownerName}, gentle reminder for Flat ${d.flatNumber} maintenance (${d.billingMonth}) due Rs.${d.dueAmount}. Please pay via Society Portal.`);
+          return `
+          <tr>
+            <td class="py-2.5 font-medium">${esc(d.flatNumber)} • ${esc(d.ownerName)}<br><span class="text-xs text-slate-400">${esc(d.mobile)}</span></td>
+            <td class="py-2.5">${esc(d.billingMonth)}</td>
+            <td class="py-2.5 font-bold text-rose-600">${fmt(d.dueAmount)}</td>
+            <td class="py-2.5"><a href="https://wa.me/91${esc(d.mobile).replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg text-xs font-medium">WhatsApp Remind</a></td>
+          </tr>`;
         }).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">Zero defaulters!</td></tr>';
 
         document.getElementById('expensesTable').innerHTML = data.expenses.map(e => `<tr><td class="py-2 font-medium">${esc(e.category)}</td><td class="py-2 text-slate-500">${esc(e.vendorName)}</td><td class="py-2 font-bold text-rose-600">${fmt(e.amount)}</td></tr>`).join('');
@@ -1093,8 +1493,10 @@
 
     async function submitExpense(e) {
       e.preventDefault();
-      try { await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('expenseModal', false); e.target.reset(); loadAccountingAndReports(); showToast('Expense recorded'); }
-      catch (err) { showToast(err.message, 'error'); }
+      try {
+        await api('/api/expenses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        toggleModal('expenseModal', false); e.target.reset(); loadAccountingAndReports(); showToast('Expense recorded');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     function openSettingsModal() {
@@ -1120,30 +1522,41 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    // --- User Management ---
     async function loadUsers() {
       try {
         const users = await api('/api/users');
         document.getElementById('usersTable').innerHTML = users.map(u => `
-          <tr>
-            <td class="p-3 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
-            <td class="p-3"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
-            <td class="p-3">${u.flat ? esc(u.flat.flatNumber) : '-'}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
-            <td class="p-3 space-x-1"><button onclick="toggleUser('${u.id}', ${!u.isActive})" class="border px-2 py-1 rounded text-xs">${u.isActive ? 'Disable' : 'Enable'}</button><button onclick="resetUserPwd('${u.id}')" class="bg-slate-800 text-white px-2 py-1 rounded text-xs">Reset Pwd</button></td>
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
+            <td class="p-3.5"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
+            <td class="p-3.5">${u.flat ? esc(u.flat.flatNumber) : '-'}</td>
+            <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
+            <td class="p-3.5 space-x-1">
+              <button onclick="toggleUser('${u.id}', ${!u.isActive})" class="border border-slate-200 px-2.5 py-1 rounded-lg text-xs">${u.isActive ? 'Disable' : 'Enable'}</button>
+              <button onclick="resetUserPwd('${u.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg text-xs">Reset Pwd</button>
+            </td>
           </tr>`).join('');
       } catch (err) { showToast(err.message, 'error'); }
     }
 
     function openUserModal() { loadFlatsDropdown(); toggleModal('userModal', true); }
+
     async function submitUser(e) {
       e.preventDefault();
-      try { const fd = Object.fromEntries(new FormData(e.target)); if (!fd.flatId) delete fd.flatId; await api('/api/users', { method: 'POST', body: JSON.stringify(fd) }); toggleModal('userModal', false); e.target.reset(); loadUsers(); showToast('User account created'); }
-      catch (err) { showToast(err.message, 'error'); }
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        if (!fd.flatId) delete fd.flatId;
+        await api('/api/users', { method: 'POST', body: JSON.stringify(fd) });
+        toggleModal('userModal', false); e.target.reset(); loadUsers(); showToast('User account created');
+      } catch (err) { showToast(err.message, 'error'); }
     }
+
     async function toggleUser(id, isActive) {
       try { await api(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) }); loadUsers(); showToast('User status updated'); }
       catch (err) { showToast(err.message, 'error'); }
     }
+
     async function resetUserPwd(id) {
       const newPassword = prompt('Enter new temporary password (min 6 chars):');
       if (!newPassword) return;
@@ -1151,69 +1564,201 @@
       catch (err) { showToast(err.message, 'error'); }
     }
 
+    // --- Staff & Vendors ---
     async function loadStaffAndVendors() {
       try {
         const [staff, vendors] = await Promise.all([api('/api/staff'), api('/api/vendors')]);
-        document.getElementById('staffTable').innerHTML = staff.map(s => `<tr><td class="py-2 font-medium">${esc(s.name)}<br><span class="text-xs text-slate-400">${esc(s.phone)}</span></td><td class="py-2">${esc(s.role)} ${s.shift ? `(${esc(s.shift)})` : ''}</td><td class="py-2 font-semibold">${fmt(s.monthlySalary)}</td><td class="py-2"><button onclick="deleteStaff('${s.id}')" class="text-xs text-rose-600 hover:underline">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No staff added</td></tr>';
-        document.getElementById('vendorsTable').innerHTML = vendors.map(v => `<tr><td class="py-2 font-medium">${esc(v.companyName)}</td><td class="py-2">${esc(v.serviceType)}</td><td class="py-2 font-semibold">${fmt(v.amcAmount)}</td><td class="py-2 text-xs">${esc(v.contactPerson)}<br>${esc(v.phone)}</td></tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No vendors added</td></tr>';
+        document.getElementById('staffTable').innerHTML = staff.map(s => `
+          <tr>
+            <td class="py-2 font-medium">${esc(s.name)}<br><span class="text-xs text-slate-400">${esc(s.phone)}</span></td>
+            <td class="py-2">${esc(s.role)} ${s.shift ? `(${esc(s.shift)})` : ''}</td>
+            <td class="py-2 font-semibold">${fmt(s.monthlySalary)}</td>
+            <td class="py-2"><button onclick="deleteStaff('${s.id}')" class="text-xs text-rose-600 hover:underline">Remove</button></td>
+          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No staff added</td></tr>';
+
+        document.getElementById('vendorsTable').innerHTML = vendors.map(v => `
+          <tr>
+            <td class="py-2 font-medium">${esc(v.companyName)}</td>
+            <td class="py-2">${esc(v.serviceType)}</td>
+            <td class="py-2 font-semibold">${fmt(v.amcAmount)}</td>
+            <td class="py-2 text-xs">${esc(v.contactPerson)}<br>${esc(v.phone)}</td>
+          </tr>`).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400 text-xs">No vendors added</td></tr>';
       } catch (err) { showToast(err.message, 'error'); }
     }
-    async function submitStaff(e) { e.preventDefault(); try { await api('/api/staff', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('staffModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Staff added'); } catch (err) { showToast(err.message, 'error'); } }
-    async function deleteStaff(id) { try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaffAndVendors(); showToast('Staff removed'); } catch (err) { showToast(err.message, 'error'); } }
-    async function submitVendor(e) { e.preventDefault(); try { await api('/api/vendors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('vendorModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Vendor added'); } catch (err) { showToast(err.message, 'error'); } }
 
+    async function submitStaff(e) {
+      e.preventDefault();
+      try { await api('/api/staff', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('staffModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Staff added'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function deleteStaff(id) {
+      try { await api(`/api/staff/${id}`, { method: 'DELETE' }); loadStaffAndVendors(); showToast('Staff removed'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function submitVendor(e) {
+      e.preventDefault();
+      try { await api('/api/vendors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('vendorModal', false); e.target.reset(); loadStaffAndVendors(); showToast('Vendor added'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- AGM Voting & Polls ---
     async function loadPolls() {
       const polls = await api('/api/polls');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
       document.getElementById('pollsList').innerHTML = polls.map(p => `
-        <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
-          <div class="flex justify-between items-center"><span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(p.meetingType)}</span><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${esc(p.status)} • ${p.totalVotes} Votes</span></div>
-          <h4 class="font-bold text-lg">${esc(p.title)}</h4><p class="text-sm text-slate-600">${esc(p.description)}</p>
-          <div class="space-y-2 pt-2">${p.options.map(o => {
-            const pct = p.totalVotes > 0 ? Math.round((o.voteCount / p.totalVotes) * 100) : 0;
-            const isMyVote = p.myVoteOptionId === o.id;
-            return `<div class="border rounded-lg p-2.5 ${isMyVote ? 'border-indigo-500 bg-indigo-50/40' : ''}"><div class="flex justify-between items-center text-sm mb-1"><span class="font-medium">${esc(o.label)} ${isMyVote ? '✓ (Your Flat)' : ''}</span><span class="text-xs font-semibold text-slate-500">${o.voteCount} (${pct}%)</span></div><div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-2" style="width:${pct}%"></div></div>${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber && currentUser.role !== 'TENANT' ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Vote This Option</button>` : ''}</div>`;
-          }).join('')}</div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-lg">${esc(p.meetingType)}</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${esc(p.status)} • ${p.totalVotes} Votes</span>
+          </div>
+          <h4 class="font-bold text-lg text-slate-900">${esc(p.title)}</h4>
+          <p class="text-sm text-slate-600">${esc(p.description)}</p>
+          <div class="space-y-2 pt-2">
+            ${p.options.map(o => {
+              const pct = p.totalVotes > 0 ? Math.round((o.voteCount / p.totalVotes) * 100) : 0;
+              const isMyVote = p.myVoteOptionId === o.id;
+              return `
+              <div class="border rounded-xl p-3 ${isMyVote ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200'}">
+                <div class="flex justify-between items-center text-sm mb-1.5">
+                  <span class="font-medium">${esc(o.label)} ${isMyVote ? '✓ (Your Flat)' : ''}</span>
+                  <span class="text-xs font-semibold text-slate-500">${o.voteCount} (${pct}%)</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-indigo-600 h-2 rounded-full transition-all" style="width:${pct}%"></div></div>
+                ${p.status === 'ACTIVE' && !p.myVoteOptionId && currentUser.flatNumber && currentUser.role !== 'TENANT' ? `<button onclick="castVote('${p.id}','${o.id}')" class="mt-2.5 text-xs bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700">Vote This Option</button>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
           ${isManager && p.status === 'ACTIVE' ? `<button onclick="closePoll('${p.id}')" class="text-xs text-rose-600 font-semibold hover:underline">Close Voting</button>` : ''}
         </div>`).join('') || '<p class="text-slate-400">No polls available</p>';
     }
-    async function submitPoll(e) { e.preventDefault(); try { const fd = Object.fromEntries(new FormData(e.target)); const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean); await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) }); toggleModal('pollModal', false); e.target.reset(); loadPolls(); showToast('Poll launched'); } catch (err) { showToast(err.message, 'error'); } }
-    async function castVote(pollId, optionId) { try { await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) }); loadPolls(); showToast('Vote recorded!'); } catch (err) { showToast(err.message, 'error'); } }
-    async function closePoll(id) { try { await api(`/api/polls/${id}/close`, { method: 'PATCH' }); loadPolls(); showToast('Poll closed'); } catch (err) { showToast(err.message, 'error'); } }
 
+    async function submitPoll(e) {
+      e.preventDefault();
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        const options = fd.optionsText.split(',').map(s => s.trim()).filter(Boolean);
+        await api('/api/polls', { method: 'POST', body: JSON.stringify({ title: fd.title, description: fd.description, meetingType: fd.meetingType, options }) });
+        toggleModal('pollModal', false); e.target.reset(); loadPolls(); showToast('Poll launched');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function castVote(pollId, optionId) {
+      try { await api(`/api/polls/${pollId}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) }); loadPolls(); showToast('Vote recorded!'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function closePoll(id) {
+      try { await api(`/api/polls/${id}/close`, { method: 'PATCH' }); loadPolls(); showToast('Poll closed'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- Document Vault ---
     async function loadDocuments() {
       const docs = await api('/api/documents');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
-      document.getElementById('docsList').innerHTML = docs.map(d => `<div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col justify-between space-y-3"><div><span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${esc(d.category)}</span><h4 class="font-bold mt-2">${esc(d.title)}</h4><p class="text-xs text-slate-400 mt-1">Uploaded by ${esc(d.uploadedBy)} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p></div><div class="flex gap-2 pt-2 border-t">${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${esc(d.fileName || 'document.pdf')}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded text-xs font-medium">Download</button>` : ''}${d.externalUrl ? `<a href="${esc(d.externalUrl)}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded text-xs font-medium">Open Link</a>` : ''}${isManager ? `<button onclick="deleteDoc('${d.id}')" class="px-2.5 py-1.5 border text-rose-600 rounded text-xs">Delete</button>` : ''}</div></div>`).join('') || '<p class="text-slate-400">No documents uploaded</p>';
+      document.getElementById('docsList').innerHTML = docs.map(d => `
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-3">
+          <div>
+            <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg">${esc(d.category)}</span>
+            <h4 class="font-bold mt-2.5 text-slate-900">${esc(d.title)}</h4>
+            <p class="text-xs text-slate-400 mt-1">Uploaded by ${esc(d.uploadedBy)} • ${new Date(d.createdAt).toLocaleDateString('en-IN')}</p>
+          </div>
+          <div class="flex gap-2 pt-3 border-t border-slate-100">
+            ${d.hasFile ? `<button onclick="downloadAuthFile('/api/documents/${d.id}/download', '${esc(d.fileName || 'document.pdf')}')" class="flex-1 bg-indigo-600 text-white py-1.5 rounded-xl text-xs font-medium">Download</button>` : ''}
+            ${d.externalUrl ? `<a href="${esc(d.externalUrl)}" target="_blank" class="flex-1 text-center bg-slate-800 text-white py-1.5 rounded-xl text-xs font-medium">Open Link</a>` : ''}
+            ${isManager ? `<button onclick="deleteDoc('${d.id}')" class="px-3 py-1.5 border border-rose-200 text-rose-600 rounded-xl text-xs">Delete</button>` : ''}
+          </div>
+        </div>`).join('') || '<p class="text-slate-400">No documents uploaded</p>';
     }
+
     async function submitDocument(e) {
       e.preventDefault();
       try {
-        const title = document.getElementById('docTitle').value, category = document.getElementById('docCategory').value, externalUrl = document.getElementById('docUrl').value, fileInput = document.getElementById('docFile');
+        const title = document.getElementById('docTitle').value;
+        const category = document.getElementById('docCategory').value;
+        const externalUrl = document.getElementById('docUrl').value;
+        const fileInput = document.getElementById('docFile');
         let payload = { title, category, externalUrl: externalUrl || null };
-        if (fileInput.files[0]) { const file = fileInput.files[0]; if (file.size > 1500000) return showToast('File size must be under 1.5 MB', 'error'); const fileData = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); }); payload = { ...payload, fileName: file.name, mimeType: file.type, fileData }; }
-        await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) }); toggleModal('docModal', false); e.target.reset(); loadDocuments(); showToast('Document saved');
+        if (fileInput.files[0]) {
+          const file = fileInput.files[0];
+          if (file.size > 1500000) return showToast('File size must be under 1.5 MB', 'error');
+          const fileData = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); });
+          payload = { ...payload, fileName: file.name, mimeType: file.type, fileData };
+        }
+        await api('/api/documents', { method: 'POST', body: JSON.stringify(payload) });
+        toggleModal('docModal', false); e.target.reset(); loadDocuments(); showToast('Document saved');
       } catch (err) { showToast(err.message, 'error'); }
     }
-    async function deleteDoc(id) { try { await api(`/api/documents/${id}`, { method: 'DELETE' }); loadDocuments(); showToast('Document deleted'); } catch (err) { showToast(err.message, 'error'); } }
 
+    async function deleteDoc(id) {
+      try { await api(`/api/documents/${id}`, { method: 'DELETE' }); loadDocuments(); showToast('Document deleted'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // --- Complaints, Visitors, Notices ---
     async function loadComplaints() {
       const list = await api('/api/complaints');
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(currentUser.role);
-      document.getElementById('complaintsList').innerHTML = list.map(c => `<div class="bg-white p-4 rounded-xl shadow-sm border space-y-2"><div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${esc(c.ticketNo)} • ${esc(c.flat.flatNumber)} • ${esc(c.category)}</span><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(c.status)}</span></div><h4 class="font-bold">${esc(c.title)}</h4><p class="text-sm text-slate-600">${esc(c.description)}</p>${c.assignedTo ? `<p class="text-xs text-slate-400">Assigned: ${esc(c.assignedTo)}</p>` : ''}${isManager && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Mark Resolved</button>` : ''}</div>`).join('') || '<p class="text-slate-400">No complaints</p>';
+      document.getElementById('complaintsList').innerHTML = list.map(c => `
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-2">
+          <div class="flex justify-between items-start"><span class="text-xs font-bold text-indigo-600">${esc(c.ticketNo)} • ${esc(c.flat.flatNumber)} • ${esc(c.category)}</span><span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${c.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(c.status)}</span></div>
+          <h4 class="font-bold text-slate-900">${esc(c.title)}</h4><p class="text-sm text-slate-600">${esc(c.description)}</p>
+          ${c.assignedTo ? `<p class="text-xs text-slate-400">Assigned: ${esc(c.assignedTo)}</p>` : ''}
+          ${isManager && c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.id}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-lg">Mark Resolved</button>` : ''}
+        </div>`).join('') || '<p class="text-slate-400">No complaints</p>';
     }
-    async function submitComplaint(e) { e.preventDefault(); try { await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('complaintModal', false); e.target.reset(); loadComplaints(); showToast('Ticket submitted'); } catch (err) { showToast(err.message, 'error'); } }
-    async function resolveComplaint(id) { try { await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) }); loadComplaints(); showToast('Ticket resolved'); } catch (err) { showToast(err.message, 'error'); } }
+
+    async function submitComplaint(e) {
+      e.preventDefault();
+      try {
+        await api('/api/complaints', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        toggleModal('complaintModal', false); e.target.reset(); loadComplaints(); showToast('Ticket submitted');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function resolveComplaint(id) {
+      try { await api(`/api/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED' }) }); loadComplaints(); showToast('Ticket resolved'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
 
     async function loadVisitors() {
       const list = await api('/api/visitors');
-      document.getElementById('visitorsTable').innerHTML = list.map(v => `<tr><td class="p-3 font-medium">${esc(v.name)}<br><span class="text-xs text-slate-400">${esc(v.phone)}</span></td><td class="p-3">${esc(v.purpose)} ${v.vehicleNo ? `<br><span class="text-xs text-slate-400">${esc(v.vehicleNo)}</span>` : ''}</td><td class="p-3 font-semibold">${esc(v.flat.flatNumber)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${esc(v.status)}</span></td><td class="p-3 space-x-1">${v.status === 'PENDING' && currentUser.role !== 'SECURITY' ? `<button onclick="updateVisitor('${v.id}','APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button><button onclick="updateVisitor('${v.id}','REJECTED')" class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Deny</button>` : ''}${v.status === 'APPROVED' && ['ADMIN','SECRETARY','SECURITY'].includes(currentUser.role) ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Check Out</button>` : ''}</td></tr>`).join('');
+      document.getElementById('visitorsTable').innerHTML = list.map(v => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="p-3.5 font-medium">${esc(v.name)}<br><span class="text-xs text-slate-400">${esc(v.phone)}</span></td>
+          <td class="p-3.5">${esc(v.purpose)} ${v.vehicleNo ? `<br><span class="text-xs text-slate-400">${esc(v.vehicleNo)}</span>` : ''}</td>
+          <td class="p-3.5 font-semibold">${esc(v.flat.flatNumber)}</td>
+          <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${v.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : v.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${esc(v.status)}</span></td>
+          <td class="p-3.5 space-x-1">
+            ${v.status === 'PENDING' && currentUser.role !== 'SECURITY' ? `<button onclick="updateVisitor('${v.id}','APPROVED')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs">Approve</button><button onclick="updateVisitor('${v.id}','REJECTED')" class="bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs">Deny</button>` : ''}
+            ${v.status === 'APPROVED' && ['ADMIN','SECRETARY','SECURITY'].includes(currentUser.role) ? `<button onclick="updateVisitor('${v.id}','CHECKED_OUT')" class="bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs">Check Out</button>` : ''}
+          </td>
+        </tr>`).join('');
     }
-    async function submitVisitor(e) { e.preventDefault(); try { await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('visitorModal', false); e.target.reset(); loadVisitors(); showToast('Visitor logged'); } catch (err) { showToast(err.message, 'error'); } }
-    async function updateVisitor(id, status) { try { await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }); loadVisitors(); showToast('Visitor status updated'); } catch (err) { showToast(err.message, 'error'); } }
 
-    async function loadNotices() { const list = await api('/api/notices'); document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-xl shadow-sm border"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(n.category)}</span><h4 class="font-bold text-lg mt-2">${esc(n.title)}</h4><p class="text-sm text-slate-600 mt-1">${esc(n.message)}</p></div>`).join(''); }
-    async function submitNotice(e) { e.preventDefault(); try { await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('noticeModal', false); e.target.reset(); loadNotices(); showToast('Notice published'); } catch (err) { showToast(err.message, 'error'); } }
+    async function submitVisitor(e) {
+      e.preventDefault();
+      try { await api('/api/visitors', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('visitorModal', false); e.target.reset(); loadVisitors(); showToast('Visitor logged'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function updateVisitor(id, status) {
+      try { await api(`/api/visitors/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }); loadVisitors(); showToast('Visitor status updated'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function loadNotices() {
+      const list = await api('/api/notices');
+      document.getElementById('noticesList').innerHTML = list.map(n => `<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-lg">${esc(n.category)}</span><h4 class="font-bold text-lg text-slate-900 mt-2.5">${esc(n.title)}</h4><p class="text-sm text-slate-600 mt-1">${esc(n.message)}</p></div>`).join('');
+    }
+
+    async function submitNotice(e) {
+      e.preventDefault();
+      try { await api('/api/notices', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); toggleModal('noticeModal', false); e.target.reset(); loadNotices(); showToast('Notice published'); }
+      catch (err) { showToast(err.message, 'error'); }
+    }
 
     if (token && currentUser) initApp();
   </script>
