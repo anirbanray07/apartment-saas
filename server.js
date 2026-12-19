@@ -23,10 +23,8 @@ if (IS_PROD && (!JWT_SECRET || JWT_SECRET.length < 16)) {
   process.exit(1);
 }
 
-// Render reverse proxy support for accurate rate-limiting IP detection
 app.set('trust proxy', 1);
 
-// Security & Parsing Middlewares
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(
   cors({
@@ -86,6 +84,346 @@ async function logAudit(req, { action, entityType, entityId = null, details = nu
   }
 }
 
+// --- Showcase Demo Society Builder (Full Features Populated) ---
+async function createShowcaseDemoSociety() {
+  const existingAdmin = await prisma.user.findUnique({ where: { email: 'demo.admin@emeraldheights.in' } });
+  if (existingAdmin) {
+    return { alreadyExists: true, message: 'Showcase Demo Society already exists.' };
+  }
+
+  const hash = await bcrypt.hash('Demo@2027', 12);
+
+  const assoc = await prisma.association.create({
+    data: {
+      name: 'Emerald Heights Residency',
+      shortCode: 'EH',
+      address: 'Plot 24, Sector 18, New Town, Kolkata - 700156',
+      upiId: 'emeraldheights@sbi',
+      bankAccountName: 'HDFC Society Current A/c',
+      billingMode: 'PER_SQFT',
+      ratePerSqFt: 3.5,
+      fixedMonthlyFee: 3000,
+      lateFeeAmount: 250,
+      gstApplicable: true,
+      subscriptionPlan: 'PRO',
+      monthlySaasFee: 2500,
+      isActive: true,
+    },
+  });
+
+  const flatSpecs = [
+    { tower: 'A', floor: 1, flatNumber: 'A-101', flatType: '2BHK', areaSqFt: 1150, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-101', owner: 'Anirban Chatterjee', mobile: '9830011101', resType: 'OWNER_FAMILY' },
+    { tower: 'A', floor: 1, flatNumber: 'A-102', flatType: '3BHK', areaSqFt: 1550, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-102', owner: 'Meera Kulkarni', mobile: '9830011102', resType: 'TENANT', tenant: 'Siddharth Roy' },
+    { tower: 'B', floor: 2, flatNumber: 'B-201', flatType: '4BHK', areaSqFt: 2600, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-201', owner: 'Vikramaditya Sen', mobile: '9830011103', resType: 'OWNER_FAMILY' },
+    { tower: 'B', floor: 2, flatNumber: 'B-202', flatType: '2BHK', areaSqFt: 1100, occupancyStatus: 'VACANT', parkingSlot: 'P-202', owner: 'Kavita Joshi', mobile: '9830011104', resType: 'OWNER_FAMILY' },
+  ];
+
+  const flats = [];
+  for (const f of flatSpecs) {
+    const flat = await prisma.flat.create({
+      data: {
+        tower: f.tower,
+        floor: f.floor,
+        flatNumber: f.flatNumber,
+        flatType: f.flatType,
+        areaSqFt: f.areaSqFt,
+        occupancyStatus: f.occupancyStatus,
+        parkingSlot: f.parkingSlot,
+        associationId: assoc.id,
+        owners: { create: { name: f.owner, mobile: f.mobile, kycDocNo: 'KYC-VERIFIED' } },
+        residents: f.occupancyStatus === 'OCCUPIED'
+          ? { create: { name: f.tenant || f.owner, mobile: f.mobile, residentType: f.resType, familyCount: 3 } }
+          : undefined,
+      },
+    });
+    flats.push(flat);
+  }
+
+  const [demoAdmin, demoTreasurer, demoOwner] = await Promise.all([
+    prisma.user.create({
+      data: {
+        name: 'Suresh Menon (Admin)',
+        email: 'demo.admin@emeraldheights.in',
+        phone: '9830090001',
+        passwordHash: hash,
+        role: 'ADMIN',
+        mustChangePassword: false,
+        associationId: assoc.id,
+      },
+    }),
+    prisma.user.create({
+      data: {
+        name: 'Neha Agarwal (Treasurer)',
+        email: 'demo.treasurer@emeraldheights.in',
+        phone: '9830090002',
+        passwordHash: hash,
+        role: 'TREASURER',
+        mustChangePassword: false,
+        associationId: assoc.id,
+      },
+    }),
+    prisma.user.create({
+      data: {
+        name: 'Anirban Chatterjee (A-101)',
+        email: 'demo.owner@emeraldheights.in',
+        phone: '9830011101',
+        passwordHash: hash,
+        role: 'OWNER',
+        mustChangePassword: false,
+        associationId: assoc.id,
+        flatId: flats[0].id,
+      },
+    }),
+  ]);
+
+  await prisma.user.createMany({
+    data: [
+      {
+        name: 'Siddharth Roy (A-102)',
+        email: 'demo.tenant@emeraldheights.in',
+        phone: '9830011102',
+        passwordHash: hash,
+        role: 'TENANT',
+        mustChangePassword: false,
+        associationId: assoc.id,
+        flatId: flats[1].id,
+      },
+      {
+        name: 'Bahadur Singh (Main Gate)',
+        email: 'demo.gate@emeraldheights.in',
+        phone: '9830090003',
+        passwordHash: hash,
+        role: 'SECURITY',
+        mustChangePassword: false,
+        associationId: assoc.id,
+      },
+    ],
+  });
+
+  // Invoices & Payments
+  const inv1Paid = await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-EH-202612-A101',
+      billingMonth: '2026-12',
+      baseAmount: 4025,
+      extraCharges: 200,
+      lateFee: 0,
+      gstAmount: 0,
+      totalAmount: 4225,
+      paidAmount: 4225,
+      status: 'PAID',
+      dueDate: new Date(Date.now() - 15 * 86400000),
+      flatId: flats[0].id,
+      associationId: assoc.id,
+    },
+  });
+
+  await prisma.payment.create({
+    data: {
+      receiptNo: 'RCPT-EH-1001',
+      amount: 4225,
+      mode: 'UPI',
+      transactionId: '634192847510',
+      verifiedBy: demoTreasurer.name,
+      invoiceId: inv1Paid.id,
+      flatId: flats[0].id,
+      associationId: assoc.id,
+    },
+  });
+
+  const inv1Pending = await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-EH-202701-A101',
+      billingMonth: '2027-01',
+      baseAmount: 4025,
+      extraCharges: 200,
+      lateFee: 0,
+      gstAmount: 0,
+      totalAmount: 4225,
+      paidAmount: 0,
+      status: 'UNPAID',
+      dueDate: new Date(Date.now() + 7 * 86400000),
+      flatId: flats[0].id,
+      associationId: assoc.id,
+    },
+  });
+
+  await prisma.paymentClaim.create({
+    data: {
+      amount: 4225,
+      mode: 'UPI',
+      utrNumber: '708419283746',
+      remarks: 'Paid via GPay for Jan Maintenance',
+      status: 'PENDING',
+      submittedByUserId: demoOwner.id,
+      submittedByName: demoOwner.name,
+      invoiceId: inv1Pending.id,
+      flatId: flats[0].id,
+      associationId: assoc.id,
+    },
+  });
+
+  await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-EH-202701-A102',
+      billingMonth: '2027-01',
+      baseAmount: 5425,
+      extraCharges: 250,
+      lateFee: 250,
+      gstAmount: 0,
+      totalAmount: 5925,
+      paidAmount: 0,
+      status: 'UNPAID',
+      dueDate: new Date(Date.now() - 2 * 86400000),
+      flatId: flats[1].id,
+      associationId: assoc.id,
+    },
+  });
+
+  const inv3Gst = await prisma.invoice.create({
+    data: {
+      invoiceNo: 'INV-EH-202701-B201',
+      billingMonth: '2027-01',
+      baseAmount: 9100,
+      extraCharges: 0,
+      lateFee: 0,
+      gstAmount: 1638,
+      totalAmount: 10738,
+      paidAmount: 10738,
+      status: 'PAID',
+      dueDate: new Date(Date.now() + 5 * 86400000),
+      flatId: flats[2].id,
+      associationId: assoc.id,
+    },
+  });
+
+  await prisma.payment.create({
+    data: {
+      receiptNo: 'RCPT-EH-1002',
+      amount: 10738,
+      mode: 'NEFT',
+      transactionId: 'HDFCN2027019881',
+      verifiedBy: demoTreasurer.name,
+      invoiceId: inv3Gst.id,
+      flatId: flats[2].id,
+      associationId: assoc.id,
+    },
+  });
+
+  // Expenses & Double-Entry Journals
+  await prisma.expense.createMany({
+    data: [
+      { category: 'Electricity', vendorName: 'CESC Utility', description: 'Common Area & Lift Power Bill', amount: 18500, mode: 'BANK', voucherNo: 'VCH-101', associationId: assoc.id },
+      { category: 'Lift Maintenance', vendorName: 'Kone Elevators', description: 'Quarterly Preventive Service', amount: 12000, mode: 'BANK', voucherNo: 'VCH-102', associationId: assoc.id },
+      { category: 'Security Service', vendorName: 'Shield Guards Pvt Ltd', description: 'Monthly Gate Guard Contract', amount: 32000, mode: 'BANK', voucherNo: 'VCH-103', associationId: assoc.id },
+    ],
+  });
+
+  await prisma.journalEntry.createMany({
+    data: [
+      { description: 'Monthly Maintenance Bill (A-101 - 2026-12)', debitAccount: 'Accounts Receivable (A-101)', creditAccount: 'Maintenance Income', amount: 4225, refType: 'INVOICE', associationId: assoc.id },
+      { description: 'Verified UPI Receipt (A-101) - RCPT-EH-1001', debitAccount: 'HDFC Society Current A/c', creditAccount: 'Accounts Receivable (A-101)', amount: 4225, refType: 'PAYMENT', associationId: assoc.id },
+      { description: 'Verified NEFT Receipt (B-201) - RCPT-EH-1002', debitAccount: 'HDFC Society Current A/c', creditAccount: 'Accounts Receivable (B-201)', amount: 10738, refType: 'PAYMENT', associationId: assoc.id },
+      { description: 'Expense: Electricity (CESC Utility)', debitAccount: 'Electricity Expense', creditAccount: 'HDFC Society Current A/c', amount: 18500, refType: 'EXPENSE', associationId: assoc.id },
+      { description: 'Expense: Security Service (Shield Guards)', debitAccount: 'Security Service Expense', creditAccount: 'HDFC Society Current A/c', amount: 32000, refType: 'EXPENSE', associationId: assoc.id },
+    ],
+  });
+
+  // Staff & Vendors
+  await prisma.staff.createMany({
+    data: [
+      { name: 'Bahadur Singh', phone: '9830090003', role: 'Security Guard', monthlySalary: 16000, shift: 'Day', associationId: assoc.id },
+      { name: 'Lakshmi Devi', phone: '9830090004', role: 'Housekeeping', monthlySalary: 11500, shift: 'Morning', associationId: assoc.id },
+      { name: 'Raju Das', phone: '9830090005', role: 'Electrician', monthlySalary: 18000, shift: 'Day', associationId: assoc.id },
+    ],
+  });
+
+  await prisma.vendor.createMany({
+    data: [
+      { companyName: 'Kone Elevators India', serviceType: 'Lift AMC', contactPerson: 'R. Sen', phone: '9830080001', amcAmount: 48000, contractEnd: new Date(Date.now() + 180 * 86400000), associationId: assoc.id },
+      { companyName: 'SecureEye Systems', serviceType: 'CCTV & Intercom AMC', contactPerson: 'P. Bose', phone: '9830080002', amcAmount: 15000, contractEnd: new Date(Date.now() + 120 * 86400000), associationId: assoc.id },
+    ],
+  });
+
+  // AGM Polls
+  const poll1 = await prisma.poll.create({
+    data: {
+      title: 'Solar Rooftop Installation for Common Area Lighting',
+      description: 'Proposal to install 10kW solar panels on Tower A & B terrace to reduce common electricity bills by 60%.',
+      meetingType: 'AGM',
+      status: 'ACTIVE',
+      endsAt: new Date(Date.now() + 14 * 86400000),
+      associationId: assoc.id,
+      options: { create: [{ label: 'Yes - Approve Proposal' }, { label: 'No - Defer to Next AGM' }, { label: 'Abstain' }] },
+    },
+    include: { options: true },
+  });
+
+  await prisma.vote.create({
+    data: {
+      pollId: poll1.id,
+      optionId: poll1.options[0].id,
+      flatId: flats[2].id,
+      userId: demoAdmin.id,
+    },
+  });
+
+  await prisma.poll.create({
+    data: {
+      title: 'Extend Weekend Clubhouse Timings till 10:30 PM',
+      description: 'Based on resident requests, extend weekend gym & clubhouse hours by 1 hour.',
+      meetingType: 'GENERAL',
+      status: 'CLOSED',
+      endsAt: new Date(Date.now() - 3 * 86400000),
+      associationId: assoc.id,
+      options: { create: [{ label: 'Yes - Extend Timings' }, { label: 'No - Keep 9:30 PM' }] },
+    },
+  });
+
+  // Documents
+  await prisma.document.createMany({
+    data: [
+      { title: 'Society Bye-Laws & Registration Certificate', category: 'BYE_LAWS', externalUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', uploadedBy: demoAdmin.name, associationId: assoc.id },
+      { title: 'Annual Audited Financial Report', category: 'AUDIT_REPORT', externalUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', uploadedBy: demoTreasurer.name, associationId: assoc.id },
+    ],
+  });
+
+  // Complaints
+  await prisma.complaint.createMany({
+    data: [
+      { ticketNo: 'CMP-EH-101', category: 'Plumbing', title: 'Basement Pillar-4 Water Seepage', description: 'Minor leakage noticed near parking slot P-101 ceiling pipe.', priority: 'HIGH', status: 'OPEN', flatId: flats[0].id, associationId: assoc.id },
+      { ticketNo: 'CMP-EH-102', category: 'Lift', title: 'Tower A Lift Cabin Fan Noise', description: 'Exhaust fan making rattling sound on floors 1 to 3.', priority: 'MEDIUM', status: 'RESOLVED', assignedTo: 'Kone Technician', flatId: flats[1].id, associationId: assoc.id },
+    ],
+  });
+
+  // Visitors
+  await prisma.visitor.createMany({
+    data: [
+      { name: 'Amazon Delivery (Rohan)', phone: '9830070001', purpose: 'Delivery', vehicleNo: 'WB-02-AK-4421', status: 'PENDING', flatId: flats[0].id, associationId: assoc.id },
+      { name: 'Dr. Subhashis Roy', phone: '9830070002', purpose: 'Guest', vehicleNo: 'WB-06-M-9012', status: 'APPROVED', flatId: flats[1].id, associationId: assoc.id },
+      { name: 'BlueDart Courier', phone: '9830070003', purpose: 'Delivery', status: 'CHECKED_OUT', flatId: flats[2].id, associationId: assoc.id },
+    ],
+  });
+
+  // Notices
+  await prisma.notice.createMany({
+    data: [
+      { title: 'Annual General Meeting (AGM) Schedule', category: 'Meeting', message: 'The Quarterly General Meeting will be held this Sunday at 11:00 AM in the Society Clubhouse. All flat owners are requested to attend.', associationId: assoc.id },
+      { title: 'Overhead Water Tank Cleaning', category: 'Maintenance', message: 'Water supply will remain paused on Wednesday between 11:00 AM and 2:00 PM for scheduled tank sanitization.', associationId: assoc.id },
+    ],
+  });
+
+  // Audit Logs
+  await prisma.auditLog.createMany({
+    data: [
+      { actorId: demoAdmin.id, actorName: demoAdmin.name, actorRole: 'ADMIN', action: 'GENERATE_BILLS', entityType: 'Invoice', details: 'Generated monthly maintenance bills for 2027-01', associationId: assoc.id },
+      { actorId: demoTreasurer.id, actorName: demoTreasurer.name, actorRole: 'TREASURER', action: 'PAYMENT_CLAIM_APPROVE', entityType: 'PaymentClaim', details: 'Verified UTR 634192847510 (A-101)', associationId: assoc.id },
+    ],
+  });
+
+  return { alreadyExists: false, associationId: assoc.id, name: assoc.name };
+}
+
 // --- Health Check ---
 app.get('/health', asyncHandler(async (req, res) => {
   await prisma.$queryRaw`SELECT 1`;
@@ -113,14 +451,13 @@ const authenticate = asyncHandler(async (req, res, next) => {
     return res.status(401).json({ error: 'Account inactive or not found' });
   }
 
-  // Allow Super Admin impersonation tokens safely
   const effectiveRole = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.role : user.role;
   const effectiveAssocId = payload.impersonatedBySuperAdmin && user.role === 'SUPER_ADMIN' ? payload.associationId : user.associationId;
 
   if (effectiveAssocId && effectiveRole !== 'SUPER_ADMIN') {
     const assoc = await prisma.association.findUnique({ where: { id: effectiveAssocId } });
     if (!assoc || !assoc.isActive) {
-      return res.status(403).json({ error: 'Society subscription is suspended.' });
+      return res.status(403).json({ error: 'Society access is currently suspended. Contact management.' });
     }
   }
 
@@ -153,7 +490,7 @@ async function bootstrapDatabase() {
     const hash = await bcrypt.hash(superPass, 12);
     await prisma.user.create({
       data: {
-        name: 'SaaS Super Admin',
+        name: 'Platform Super Admin',
         email: superEmail.toLowerCase(),
         phone: '9999999999',
         passwordHash: hash,
@@ -163,68 +500,12 @@ async function bootstrapDatabase() {
     console.log(`Bootstrapped SUPER_ADMIN: ${superEmail}`);
   }
 
-  // Demo seed ONLY runs if explicitly enabled
-  const shouldSeedDemo = process.env.ENABLE_DEMO_SEED === 'true';
-  if (!shouldSeedDemo) {
-    console.log('Database ready (Demo seeding disabled for production).');
-    return;
+  if (process.env.ENABLE_DEMO_SEED === 'true') {
+    await createShowcaseDemoSociety();
+    console.log('Demo seed verified.');
+  } else {
+    console.log('Database ready.');
   }
-
-  const assocCount = await prisma.association.count();
-  if (assocCount > 0) return;
-
-  const hash = await bcrypt.hash('123456', 10);
-  const assoc = await prisma.association.create({
-    data: {
-      name: 'Green Valley Residency',
-      shortCode: 'GV',
-      address: 'Sector 14, Salt Lake, Kolkata - 700091',
-      upiId: 'greenvalley.rwa@sbi',
-      bankAccountName: 'SBI Association Bank A/c',
-      ratePerSqFt: 3.0,
-      gstApplicable: true,
-      subscriptionPlan: 'PRO',
-      monthlySaasFee: 2500,
-    },
-  });
-
-  const flatData = [
-    { tower: 'A', floor: 1, flatNumber: 'A-101', flatType: '2BHK', areaSqFt: 1000, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-01', owner: 'Rahul Sharma', mobile: '9876543210', resType: 'OWNER_FAMILY' },
-    { tower: 'A', floor: 1, flatNumber: 'A-102', flatType: '3BHK', areaSqFt: 1400, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-02', owner: 'Amit Verma', mobile: '9876543211', resType: 'TENANT', tenant: 'Rohan Das' },
-    { tower: 'B', floor: 1, flatNumber: 'B-101', flatType: '3BHK', areaSqFt: 2800, occupancyStatus: 'OCCUPIED', parkingSlot: 'P-04', owner: 'Priya Nair', mobile: '9876543213', resType: 'OWNER_FAMILY' },
-  ];
-
-  const createdFlats = [];
-  for (const f of flatData) {
-    const flat = await prisma.flat.create({
-      data: {
-        tower: f.tower, floor: f.floor, flatNumber: f.flatNumber, flatType: f.flatType,
-        areaSqFt: f.areaSqFt, occupancyStatus: f.occupancyStatus, parkingSlot: f.parkingSlot,
-        associationId: assoc.id,
-        owners: { create: { name: f.owner, mobile: f.mobile, kycDocNo: 'PAN-VERIFIED' } },
-        residents: { create: { name: f.tenant || f.owner, mobile: f.mobile, residentType: f.resType, familyCount: 3 } },
-      },
-    });
-    createdFlats.push(flat);
-  }
-
-  await prisma.user.createMany({
-    data: [
-      { name: 'Rajesh Gupta (Admin)', email: 'admin@greenvalley.in', phone: '9000000001', passwordHash: hash, role: 'ADMIN', associationId: assoc.id },
-      { name: 'Rahul Sharma (A-101)', email: 'rahul@greenvalley.in', phone: '9876543210', passwordHash: hash, role: 'OWNER', associationId: assoc.id, flatId: createdFlats[0].id },
-      { name: 'Ramesh Guard (Gate)', email: 'security@greenvalley.in', phone: '9000000002', passwordHash: hash, role: 'SECURITY', associationId: assoc.id },
-    ],
-  });
-
-  await prisma.invoice.create({
-    data: {
-      invoiceNo: 'INV-202612-A101', billingMonth: '2026-12', baseAmount: 3000, extraCharges: 200,
-      gstAmount: 0, totalAmount: 3200, paidAmount: 0, status: 'UNPAID',
-      dueDate: new Date(Date.now() + 10 * 86400000), flatId: createdFlats[0].id, associationId: assoc.id,
-    },
-  });
-
-  console.log('Demo seed completed.');
 }
 
 // ==========================
@@ -246,7 +527,7 @@ app.post('/api/auth/login', loginLimiter, asyncHandler(async (req, res) => {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
   if (user.association && !user.association.isActive) {
-    return res.status(403).json({ error: 'This society subscription is suspended. Contact Super Admin.' });
+    return res.status(403).json({ error: 'This society account is currently suspended.' });
   }
 
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
@@ -371,6 +652,51 @@ app.patch('/api/users/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHan
   });
   await logAudit(req, { action: 'UPDATE_USER', entityType: 'User', entityId: target.id });
   res.json(updated);
+}));
+
+// ==========================
+// FEEDBACK & SUGGESTIONS (ALL USERS -> SUPER ADMIN)
+// ==========================
+app.post('/api/feedback', authenticate, asyncHandler(async (req, res) => {
+  if (!prisma.feedback) {
+    return res.status(503).json({ error: 'Feedback module is initializing. Please add model Feedback to prisma/schema.prisma.' });
+  }
+  const schema = z.object({
+    category: z.enum(['SUGGESTION', 'FEATURE_REQUEST', 'BUG_REPORT', 'UI_UX']).default('SUGGESTION'),
+    subject: z.string().trim().min(3, 'Subject must be at least 3 characters').max(120),
+    message: z.string().trim().min(5, 'Please write a bit more detail').max(1500),
+  });
+  const data = schema.parse(req.body);
+
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    include: { association: true },
+  });
+
+  const fb = await prisma.feedback.create({
+    data: {
+      category: data.category,
+      subject: data.subject,
+      message: data.message,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      userRole: req.user.role,
+      associationId: user.associationId || null,
+      associationName: user.association?.name || null,
+    },
+  });
+
+  res.status(201).json(fb);
+}));
+
+app.get('/api/feedback/my', authenticate, asyncHandler(async (req, res) => {
+  if (!prisma.feedback) return res.json([]);
+  const items = await prisma.feedback.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(items);
 }));
 
 // ==========================
@@ -639,7 +965,6 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   doc.end();
 }));
 
-// --- Step A: Owner submits UPI + UTR Payment Claim (Status = PENDING) ---
 app.get('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
   const where = FINANCE_ROLES.includes(role) ? { associationId } : { associationId, flatId: flatId || 'none' };
@@ -695,7 +1020,6 @@ app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   res.status(201).json(claim);
 }));
 
-// --- Step B: Treasurer / Admin verifies UTR & Approves or Rejects ---
 app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
   const schema = z.object({
     action: z.enum(['APPROVE', 'REJECT']),
@@ -775,7 +1099,6 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
   res.json(result);
 }));
 
-// --- Direct Offline Payment Recording (CASH / CHEQUE by Treasurer/Admin ONLY) ---
 app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
   const schema = z.object({
     invoiceId: z.string().min(1),
@@ -974,7 +1297,7 @@ app.get('/api/audit-logs', authenticate, allowRoles(...FINANCE_ROLES), asyncHand
 }));
 
 // ==========================
-// COMPLAINTS, NOTICES & VISITORS (TENANT-ISOLATED)
+// COMPLAINTS, NOTICES & VISITORS
 // ==========================
 app.get('/api/complaints', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
@@ -1089,7 +1412,7 @@ app.patch('/api/visitors/:id', authenticate, asyncHandler(async (req, res) => {
 }));
 
 // ==========================
-// AGM POLLS & DOCUMENT VAULT (TENANT-ISOLATED)
+// AGM POLLS & DOCUMENT VAULT
 // ==========================
 app.get('/api/polls', authenticate, asyncHandler(async (req, res) => {
   const { associationId, flatId } = req.user;
@@ -1136,7 +1459,7 @@ app.post('/api/polls/:id/vote', authenticate, asyncHandler(async (req, res) => {
   const { flatId, id: userId, role, associationId } = req.user;
 
   if (!flatId) return res.status(400).json({ error: 'Only Flat Owners linked to a flat can vote.' });
-  if (role === 'TENANT') return res.status(403).json({ error: 'Under RWA Bye-laws, only Flat Owners can vote in AGM Polls.' });
+  if (role === 'TENANT') return res.status(403).json({ error: 'Under Association Bye-laws, only Flat Owners can vote in AGM Polls.' });
 
   const poll = await prisma.poll.findFirst({ where: { id: req.params.id, associationId } });
   if (!poll || poll.status !== 'ACTIVE') return res.status(400).json({ error: 'Poll not found or closed' });
@@ -1254,7 +1577,7 @@ app.post('/api/vendors', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER')
 }));
 
 // ==========================
-// MULTI-APARTMENT SUPER ADMIN PANEL
+// MULTI-APARTMENT SUPER ADMIN PANEL (ONLY VISIBLE TO SUPER_ADMIN)
 // ==========================
 app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const societies = await prisma.association.findMany({
@@ -1264,7 +1587,17 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
   const totalFlats = societies.reduce((s, a) => s + a._count.flats, 0);
   const activeSocieties = societies.filter((a) => a.isActive).length;
   const monthlyMrr = societies.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
-  res.json({ totalSocieties: societies.length, activeSocieties, totalFlats, monthlyMrr, societies });
+  const newFeedbackCount = prisma.feedback ? await prisma.feedback.count({ where: { status: 'NEW' } }) : 0;
+  res.json({ totalSocieties: societies.length, activeSocieties, totalFlats, monthlyMrr, newFeedbackCount, societies });
+}));
+
+app.post('/api/superadmin/seed-demo', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const result = await createShowcaseDemoSociety();
+  if (result.alreadyExists) {
+    return res.status(409).json({ error: 'Showcase Demo Society (Emerald Heights Residency) already exists.' });
+  }
+  await logAudit(req, { action: 'SEED_DEMO_SOCIETY', entityType: 'Association', entityId: result.associationId, associationId: result.associationId });
+  res.status(201).json({ message: 'Complete Showcase Demo Society created successfully!', ...result });
 }));
 
 app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
@@ -1311,13 +1644,24 @@ app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), a
 
 app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const schema = z.object({
+    name: z.string().min(2).optional(),
+    shortCode: z.string().min(2).max(4).optional(),
+    address: z.string().min(3).optional(),
+    upiId: z.string().min(3).optional(),
+    bankAccountName: z.string().min(2).optional(),
+    billingMode: z.enum(['PER_SQFT', 'FIXED']).optional(),
+    ratePerSqFt: z.coerce.number().positive().optional(),
+    fixedMonthlyFee: z.coerce.number().positive().optional(),
+    lateFeeAmount: z.coerce.number().min(0).optional(),
+    gstApplicable: z.boolean().optional(),
     isActive: z.boolean().optional(),
     subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).optional(),
     monthlySaasFee: z.coerce.number().min(0).optional(),
   });
   const d = schema.parse(req.body);
+  if (d.shortCode) d.shortCode = d.shortCode.toUpperCase();
   const updated = await prisma.association.update({ where: { id: req.params.id }, data: d });
-  await logAudit(req, { action: 'UPDATE_SOCIETY_SAAS', entityType: 'Association', entityId: updated.id, associationId: updated.id });
+  await logAudit(req, { action: 'UPDATE_SOCIETY_SAAS', entityType: 'Association', entityId: updated.id, details: updated.name, associationId: updated.id });
   res.json(updated);
 }));
 
@@ -1392,13 +1736,58 @@ app.get('/api/superadmin/users', authenticate, allowRoles('SUPER_ADMIN'), asyncH
   const users = await prisma.user.findMany({
     select: {
       id: true, name: true, email: true, phone: true, role: true,
-      isActive: true, lastLoginAt: true, createdAt: true,
+      isActive: true, lastLoginAt: true, createdAt: true, associationId: true, flatId: true,
       association: { select: { id: true, name: true, shortCode: true } },
       flat: { select: { flatNumber: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
   res.json(users);
+}));
+
+app.patch('/api/superadmin/users/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const targetId = req.params.id;
+  const target = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (target.role === 'SUPER_ADMIN' && target.id !== req.user.id) {
+    return res.status(403).json({ error: 'Cannot edit another SUPER_ADMIN account.' });
+  }
+
+  const schema = z.object({
+    name: z.string().min(2).optional(),
+    email: z.string().email().optional(),
+    phone: z.string().min(8).optional(),
+    role: z.enum(['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT', 'SECURITY', 'OWNER', 'TENANT']).optional(),
+    isActive: z.boolean().optional(),
+    newPassword: z.string().min(6).optional().or(z.literal('')),
+  });
+  const d = schema.parse(req.body);
+
+  const updateData = {};
+  if (d.name) updateData.name = d.name.trim();
+  if (d.email) updateData.email = d.email.toLowerCase().trim();
+  if (d.phone) updateData.phone = d.phone.trim();
+  if (d.role && target.role !== 'SUPER_ADMIN') updateData.role = d.role;
+  if (typeof d.isActive === 'boolean' && target.id !== req.user.id) updateData.isActive = d.isActive;
+  if (d.newPassword && d.newPassword.length >= 6) {
+    updateData.passwordHash = await bcrypt.hash(d.newPassword, 12);
+    updateData.mustChangePassword = false;
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: targetId },
+    data: updateData,
+    select: { id: true, name: true, email: true, phone: true, role: true, isActive: true },
+  });
+
+  await logAudit(req, {
+    action: 'SUPERADMIN_EDIT_USER',
+    entityType: 'User',
+    entityId: targetId,
+    details: `Edited ${updated.email}`,
+    associationId: target.associationId || null,
+  });
+  res.json(updated);
 }));
 
 app.delete('/api/superadmin/users/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
@@ -1429,6 +1818,30 @@ app.delete('/api/superadmin/users/:id', authenticate, allowRoles('SUPER_ADMIN'),
   res.json({ deleted: true, email: target.email });
 }));
 
+// --- Super Admin Feedback Inbox ---
+app.get('/api/superadmin/feedback', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  if (!prisma.feedback) return res.json([]);
+  const list = await prisma.feedback.findMany({ orderBy: { createdAt: 'desc' } });
+  res.json(list);
+}));
+
+app.patch('/api/superadmin/feedback/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  if (!prisma.feedback) return res.status(503).json({ error: 'Feedback model not configured.' });
+  const schema = z.object({
+    status: z.enum(['NEW', 'IN_REVIEW', 'PLANNED', 'COMPLETED']).optional(),
+    adminReply: z.string().max(1000).optional().nullable(),
+  });
+  const d = schema.parse(req.body);
+  const updated = await prisma.feedback.update({ where: { id: req.params.id }, data: d });
+  res.json(updated);
+}));
+
+app.delete('/api/superadmin/feedback/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  if (!prisma.feedback) return res.status(503).json({ error: 'Feedback model not configured.' });
+  await prisma.feedback.delete({ where: { id: req.params.id } });
+  res.json({ deleted: true });
+}));
+
 // ==========================
 // GLOBAL ERROR HANDLER
 // ==========================
@@ -1454,7 +1867,7 @@ app.use((err, req, res, next) => {
 
 // --- Start Server ---
 bootstrapDatabase()
-  .then(() => app.listen(PORT, () => console.log(`Production server running on port ${PORT}`)))
+  .then(() => app.listen(PORT, () => console.log(`NivasDesk production server running on port ${PORT}`)))
   .catch((err) => {
     console.error('Startup failed:', err);
     process.exit(1);
