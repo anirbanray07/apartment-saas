@@ -1849,6 +1849,243 @@ app.delete('/api/superadmin/feedback/:id', authenticate, allowRoles('SUPER_ADMIN
 }));
 
 // ==========================
+// REAL-TIME NOTIFICATION FEED
+// ==========================
+app.get('/api/notifications/feed', authenticate, asyncHandler(async (req, res) => {
+  const { id: userId, role, associationId, flatId } = req.user;
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const items = [];
+
+  if (role === 'SUPER_ADMIN') {
+    if (prisma.feedback) {
+      const feedbacks = await prisma.feedback.findMany({
+        where: { createdAt: { gte: since7d } },
+        orderBy: { createdAt: 'desc' },
+        take: 15,
+      });
+      for (const f of feedbacks) {
+        items.push({
+          key: `fb-super:${f.id}:${f.status}`,
+          title: 'New User Feedback',
+          message: `${f.userName} (${f.associationName || 'Portal'}): ${f.subject}`,
+          tab: 'superadmin',
+          soundType: f.status === 'NEW' ? 'alert' : 'chime',
+          urgent: f.status === 'NEW',
+          createdAt: f.createdAt,
+        });
+      }
+    }
+    return res.json(items);
+  }
+
+  if (!associationId) return res.json([]);
+
+  const isFinance = FINANCE_ROLES.includes(role);
+  const isManager = MANAGER_ROLES.includes(role);
+  const isSecurity = role === 'SECURITY';
+
+  // 1. Notices
+  const notices = await prisma.notice.findMany({
+    where: { associationId, createdAt: { gte: since7d } },
+    orderBy: { createdAt: 'desc' },
+    take: 5,
+  });
+  for (const n of notices) {
+    items.push({
+      key: `notice:${n.id}`,
+      title: `Notice: ${n.category}`,
+      message: n.title,
+      tab: 'notices',
+      soundType: 'chime',
+      urgent: false,
+      createdAt: n.createdAt,
+    });
+  }
+
+  // 2. Gate Visitors
+  if (flatId) {
+    const myPendingVisitors = await prisma.visitor.findMany({
+      where: { associationId, flatId, status: 'PENDING', checkInAt: { gte: since24h } },
+      include: { flat: true },
+      orderBy: { checkInAt: 'desc' },
+      take: 5,
+    });
+    for (const v of myPendingVisitors) {
+      items.push({
+        key: `visitor:${v.id}:PENDING`,
+        title: `Gate Visitor Alert (${v.flat.flatNumber})`,
+        message: `${v.name} (${v.purpose}) is waiting at the gate for approval.`,
+        tab: 'visitors',
+        soundType: 'alert',
+        urgent: true,
+        createdAt: v.checkInAt,
+      });
+    }
+  }
+
+  if (isSecurity || isManager) {
+    const visitorUpdates = await prisma.visitor.findMany({
+      where: { associationId, status: { in: ['APPROVED', 'REJECTED'] }, checkInAt: { gte: since24h } },
+      include: { flat: true },
+      orderBy: { checkInAt: 'desc' },
+      take: 8,
+    });
+    for (const v of visitorUpdates) {
+      items.push({
+        key: `visitor:${v.id}:${v.status}`,
+        title: `Visitor ${v.status} (${v.flat.flatNumber})`,
+        message: `${v.name} (${v.purpose}) was ${v.status.toLowerCase()} by resident.`,
+        tab: 'visitors',
+        soundType: v.status === 'APPROVED' ? 'success' : 'alert',
+        urgent: false,
+        createdAt: v.checkInAt,
+      });
+    }
+  }
+
+  // 3. Payment Claims / UTR & Invoices
+  if (isFinance) {
+    const pendingClaims = await prisma.paymentClaim.findMany({
+      where: { associationId, status: 'PENDING' },
+      include: { flat: true },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    });
+    for (const c of pendingClaims) {
+      items.push({
+        key: `claim-fin:${c.id}:PENDING`,
+        title: `New UTR Verification (${c.flat.flatNumber})`,
+        message: `Rs. ${c.amount} via ${c.mode} (UTR: ${c.utrNumber})`,
+        tab: 'billing',
+        soundType: 'alert',
+        urgent: true,
+        createdAt: c.createdAt,
+      });
+    }
+  }
+
+  if (flatId) {
+    const myClaimUpdates = await prisma.paymentClaim.findMany({
+      where: { associationId, flatId, status: { in: ['APPROVED', 'REJECTED'] }, createdAt: { gte: since7d } },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+    for (const c of myClaimUpdates) {
+      items.push({
+        key: `claim-own:${c.id}:${c.status}`,
+        title: c.status === 'APPROVED' ? 'Payment Verified & Receipt Ready' : 'Payment Claim Rejected',
+        message: `UTR ${c.utrNumber} (Rs. ${c.amount}) was ${c.status.toLowerCase()}.`,
+        tab: 'billing',
+        soundType: c.status === 'APPROVED' ? 'success' : 'alert',
+        urgent: false,
+        createdAt: c.verifiedAt || c.createdAt,
+      });
+    }
+
+    const recentInvoices = await prisma.invoice.findMany({
+      where: { associationId, flatId, status: { not: 'PAID' }, createdAt: { gte: since7d } },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+    });
+    for (const inv of recentInvoices) {
+      items.push({
+        key: `invoice:${inv.id}`,
+        title: `Maintenance Bill Generated`,
+        message: `${inv.invoiceNo} (${inv.billingMonth}) — Rs. ${inv.totalAmount}`,
+        tab: 'billing',
+        soundType: 'chime',
+        urgent: false,
+        createdAt: inv.createdAt,
+      });
+    }
+  }
+
+  // 4. Complaints
+  if (isManager) {
+    const openComplaints = await prisma.complaint.findMany({
+      where: { associationId, status: 'OPEN', createdAt: { gte: since7d } },
+      include: { flat: true },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+    for (const cmp of openComplaints) {
+      items.push({
+        key: `cmp-mgr:${cmp.id}:OPEN`,
+        title: `New Ticket (${cmp.flat.flatNumber})`,
+        message: `${cmp.category}: ${cmp.title}`,
+        tab: 'complaints',
+        soundType: 'chime',
+        urgent: false,
+        createdAt: cmp.createdAt,
+      });
+    }
+  } else if (flatId) {
+    const myCmpUpdates = await prisma.complaint.findMany({
+      where: { associationId, flatId, status: { in: ['IN_PROGRESS', 'RESOLVED'] }, updatedAt: { gte: since7d } },
+      orderBy: { updatedAt: 'desc' },
+      take: 5,
+    });
+    for (const cmp of myCmpUpdates) {
+      items.push({
+        key: `cmp-own:${cmp.id}:${cmp.status}`,
+        title: `Complaint ${cmp.status}`,
+        message: `${cmp.ticketNo}: ${cmp.title}`,
+        tab: 'complaints',
+        soundType: cmp.status === 'RESOLVED' ? 'success' : 'chime',
+        urgent: false,
+        createdAt: cmp.updatedAt,
+      });
+    }
+  }
+
+  // 5. Active AGM Polls
+  if (!isSecurity) {
+    const polls = await prisma.poll.findMany({
+      where: { associationId, status: 'ACTIVE', createdAt: { gte: since7d } },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+    });
+    for (const p of polls) {
+      items.push({
+        key: `poll:${p.id}`,
+        title: `AGM / Society Poll Active`,
+        message: p.title,
+        tab: 'polls',
+        soundType: 'chime',
+        urgent: false,
+        createdAt: p.createdAt,
+      });
+    }
+  }
+
+  // 6. Feedback Replies
+  if (prisma.feedback) {
+    const myFb = await prisma.feedback.findMany({
+      where: { userId, updatedAt: { gte: since7d } },
+      orderBy: { updatedAt: 'desc' },
+      take: 5,
+    });
+    for (const fb of myFb) {
+      if (fb.adminReply || fb.status !== 'NEW') {
+        items.push({
+          key: `fb-own:${fb.id}:${fb.status}:${fb.adminReply ? '1' : '0'}`,
+          title: `Feedback Update: ${fb.status}`,
+          message: fb.adminReply ? `${fb.subject} — ${fb.adminReply}` : fb.subject,
+          tab: 'feedback',
+          soundType: 'success',
+          urgent: false,
+          createdAt: fb.updatedAt,
+        });
+      }
+    }
+  }
+
+  items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  res.json(items.slice(0, 20));
+}));
+
+// ==========================
 // GLOBAL ERROR HANDLER
 // ==========================
 app.use((err, req, res, next) => {
