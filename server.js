@@ -32,7 +32,22 @@ app.use(
   })
 );
 app.use(express.json({ limit: '3mb' }));
-app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow' }));
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    dotfiles: 'allow',
+    setHeaders: (res, filePath) => {
+      if (
+        filePath.endsWith('index.html') ||
+        filePath.endsWith('sw.js') ||
+        filePath.endsWith('manifest.json')
+      ) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+    },
+  })
+);
 
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -1841,34 +1856,3 @@ app.delete('/api/superadmin/feedback/:id', authenticate, allowRoles('SUPER_ADMIN
   await prisma.feedback.delete({ where: { id: req.params.id } });
   res.json({ deleted: true });
 }));
-
-// ==========================
-// GLOBAL ERROR HANDLER
-// ==========================
-app.use((err, req, res, next) => {
-  if (err instanceof z.ZodError) {
-    return res.status(400).json({ error: err.errors[0]?.message || 'Validation failed' });
-  }
-  if (err.code === 'P2002') {
-    return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or UTR) already exists.' });
-  }
-  if (err.code === 'P2003') {
-    return res.status(409).json({ error: 'Cannot delete record due to linked data.' });
-  }
-  if (err.code === 'P2025') {
-    return res.status(404).json({ error: 'Record not found.' });
-  }
-  if (err.status) {
-    return res.status(err.status).json({ error: err.message });
-  }
-  console.error('Unhandled Error:', err);
-  res.status(500).json({ error: IS_PROD ? 'Internal server error' : err.message });
-});
-
-// --- Start Server ---
-bootstrapDatabase()
-  .then(() => app.listen(PORT, () => console.log(`NivasDesk production server running on port ${PORT}`)))
-  .catch((err) => {
-    console.error('Startup failed:', err);
-    process.exit(1);
-  });
