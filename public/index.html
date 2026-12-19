@@ -22,7 +22,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
-  <!-- TOAST CONTAINER -->
+  <!-- TOAST & NOTIFICATION POPUP CONTAINER -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- LOGIN VIEW -->
@@ -139,6 +139,45 @@
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+      <!-- TOP LIVE NOTIFICATION & SOUND BAR -->
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur border border-slate-200/80 px-4 py-2.5 rounded-2xl shadow-sm">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Live Alerts Active</span>
+        </div>
+
+        <div class="flex items-center gap-2 relative">
+          <!-- Sound Enable/Disable Toggle -->
+          <button id="soundToggleBtn" onclick="toggleNotifSound()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition">
+            🔊 Sound On
+          </button>
+
+          <!-- Browser Desktop Notification Permission -->
+          <button id="browserNotifBtn" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+            🖥 Enable Popups
+          </button>
+
+          <!-- Notification Bell -->
+          <button id="notifBellBtn" onclick="toggleNotifDropdown(event)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-slate-700 transition" title="Notifications">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none shadow">0</span>
+          </button>
+
+          <!-- Notification Dropdown -->
+          <div id="notifDropdown" class="hidden absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+              <span class="font-bold text-xs uppercase tracking-wider text-slate-700">Recent Notifications</span>
+              <button onclick="markAllNotifsRead()" class="text-xs font-semibold text-indigo-600 hover:underline">Mark all read</button>
+            </div>
+            <div id="notifDropdownList" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+              <p class="p-4 text-xs text-center text-slate-400">No notifications yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="mustChangePwdBanner" class="hidden mb-6 bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl flex flex-wrap justify-between items-center gap-2 text-sm shadow-sm">
         <span><strong>Security Notice:</strong> You are using a temporary password. Please update your password for safety.</span>
         <button onclick="toggleModal('passwordModal', true)" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">Change Password</button>
@@ -845,6 +884,296 @@
       setTimeout(() => el.remove(), 4000);
     }
 
+    // ==========================================
+    // NOTIFICATION SOUND, POPUP & LIVE POLLING
+    // ==========================================
+    let audioCtx = null;
+    let soundEnabled = localStorage.getItem('nivas_sound_enabled') !== 'false'; // Default ON
+    let notifPollTimer = null;
+    let notifFeedItems = [];
+    let unreadNotifCount = 0;
+
+    function getAudioContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function unlockAudio() {
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
+    ['click', 'keydown', 'touchstart'].forEach(evt =>
+      document.addEventListener(evt, unlockAudio, { passive: true })
+    );
+
+    function playNotifSound(type = 'chime') {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => triggerTone(ctx, type)).catch(() => {});
+      } else {
+        triggerTone(ctx, type);
+      }
+    }
+
+    function triggerTone(ctx, type) {
+      const now = ctx.currentTime;
+      const playNote = (freq, startOffset, duration = 0.22, vol = 0.16) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(vol, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+
+      if (type === 'alert') {
+        playNote(880, 0, 0.16, 0.2);
+        playNote(1174.66, 0.15, 0.16, 0.2);
+        playNote(880, 0.32, 0.28, 0.18);
+      } else if (type === 'success') {
+        playNote(523.25, 0, 0.15, 0.15);
+        playNote(659.25, 0.12, 0.15, 0.15);
+        playNote(783.99, 0.24, 0.30, 0.16);
+      } else {
+        playNote(659.25, 0, 0.18, 0.15);
+        playNote(880, 0.14, 0.28, 0.15);
+      }
+    }
+
+    function updateSoundBtnUI() {
+      const btn = document.getElementById('soundToggleBtn');
+      if (!btn) return;
+      if (soundEnabled) {
+        btn.textContent = '🔊 Sound On';
+        btn.className = 'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition';
+      } else {
+        btn.textContent = '🔇 Muted';
+        btn.className = 'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200 transition';
+      }
+    }
+
+    function toggleNotifSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('nivas_sound_enabled', String(soundEnabled));
+      updateSoundBtnUI();
+      if (soundEnabled) {
+        unlockAudio();
+        playNotifSound('chime');
+        showToast('Notification sound enabled!', 'info');
+      } else {
+        showToast('Notification sound muted', 'info');
+      }
+    }
+
+    function updateBrowserNotifUI() {
+      const btn = document.getElementById('browserNotifBtn');
+      if (!btn || !('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        btn.textContent = '🖥 Popups On';
+        btn.className = 'hidden sm:flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 transition';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = '🚫 Popups Blocked';
+      } else {
+        btn.textContent = '🖥 Enable Popups';
+      }
+    }
+
+    async function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8() {
+      if (!('Notification' in window)) {
+        return showToast('This browser does not support desktop notifications.', 'error');
+      }
+      const perm = await Notification.requestPermission();
+      updateBrowserNotifUI();
+      if (perm === 'granted') {
+        playNotifSound('success');
+        new Notification('NivasDesk Alerts Enabled', {
+          body: 'You will now receive instant pop-ups for society updates & gate visitors.',
+        });
+      }
+    }
+
+    function showNotifPopup(item) {
+      playNotifSound(item.soundType || 'chime');
+
+      // 1. Rich In-App Pop-up Card
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const borderCol = item.soundType === 'alert'
+        ? 'border-l-amber-500'
+        : item.soundType === 'success'
+        ? 'border-l-emerald-500'
+        : 'border-l-indigo-500';
+
+      el.className = `bg-white text-slate-800 border border-slate-200 border-l-4 ${borderCol} p-3.5 rounded-2xl shadow-2xl pointer-events-auto cursor-pointer hover:bg-slate-50 transition`;
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">🔔 ${esc(item.title)}</p>
+            <p class="text-xs font-medium text-slate-700 mt-0.5">${esc(item.message)}</p>
+          </div>
+          <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg flex-shrink-0">View</span>
+        </div>
+      `;
+      el.onclick = () => {
+        if (item.tab) switchTab(item.tab);
+        el.remove();
+      };
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 6500);
+
+      // 2. Browser Desktop Notification Pop-up
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const sysNotif = new Notification(item.title, { body: item.message, tag: item.key });
+          sysNotif.onclick = () => {
+            window.focus();
+            if (item.tab) switchTab(item.tab);
+          };
+        } catch {}
+      }
+    }
+
+    function getSeenKeys() {
+      if (!currentUser) return [];
+      try {
+        return JSON.parse(localStorage.getItem(`nivas_seen_${currentUser.id}`) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSeenKeys(keys) {
+      if (!currentUser) return;
+      localStorage.setItem(`nivas_seen_${currentUser.id}`, JSON.stringify(keys.slice(-200)));
+    }
+
+    function renderNotifDropdown() {
+      const badge = document.getElementById('notifBadge');
+      const listEl = document.getElementById('notifDropdownList');
+      if (!badge || !listEl) return;
+
+      if (unreadNotifCount > 0) {
+        badge.textContent = unreadNotifCount > 9 ? '9+' : unreadNotifCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      listEl.innerHTML = notifFeedItems.map(n => `
+        <button onclick="openNotifItem('${esc(n.tab)}')" class="w-full text-left p-3.5 hover:bg-indigo-50/50 transition block">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-xs font-bold text-slate-900">${esc(n.title)}</span>
+            <span class="text-[10px] text-slate-400">${new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${esc(n.message)}</p>
+        </button>
+      `).join('') || '<p class="p-4 text-xs text-center text-slate-400">No recent notifications</p>';
+    }
+
+    function toggleNotifDropdown(e) {
+      e.stopPropagation();
+      const dd = document.getElementById('notifDropdown');
+      dd.classList.toggle('hidden');
+      if (!dd.classList.contains('hidden')) {
+        unreadNotifCount = 0;
+        renderNotifDropdown();
+      }
+    }
+
+    function openNotifItem(tab) {
+      document.getElementById('notifDropdown').classList.add('hidden');
+      if (tab) switchTab(tab);
+    }
+
+    function markAllNotifsRead() {
+      unreadNotifCount = 0;
+      saveSeenKeys([...new Set([...getSeenKeys(), ...notifFeedItems.map(i => i.key)])]);
+      renderNotifDropdown();
+      document.getElementById('notifDropdown').classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('notifDropdown');
+      const btn = document.getElementById('notifBellBtn');
+      if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    function refreshActiveTabIfMatching(tab) {
+      const dashSec = document.getElementById('tab-dashboard');
+      if (dashSec && !dashSec.classList.contains('hidden')) {
+        loadDashboard();
+      }
+      const section = document.getElementById(`tab-${tab}`);
+      if (!section || section.classList.contains('hidden')) return;
+      if (tab === 'visitors') loadVisitors();
+      if (tab === 'billing') loadBillingAndClaims();
+      if (tab === 'notices') loadNotices();
+      if (tab === 'complaints') loadComplaints();
+      if (tab === 'polls') loadPolls();
+      if (tab === 'feedback') loadFeedback();
+      if (tab === 'superadmin') loadSuperAdmin();
+    }
+
+    async function pollNotifications(isFirstRun = false) {
+      if (!token || !currentUser) return;
+      try {
+        const items = await api('/api/notifications/feed');
+        notifFeedItems = items;
+        const seen = new Set(getSeenKeys());
+        const isFreshLogin = localStorage.getItem(`nivas_seen_${currentUser.id}`) === null;
+        const newItems = items.filter(i => !seen.has(i.key));
+
+        if (newItems.length > 0) {
+          if (isFirstRun && isFreshLogin) {
+            const urgentItems = newItems.filter(i => i.urgent);
+            unreadNotifCount = urgentItems.length;
+            if (urgentItems.length > 0) {
+              showNotifPopup(urgentItems[0]);
+            }
+          } else {
+            unreadNotifCount += newItems.length;
+            newItems.slice(0, 3).forEach((item, idx) => {
+              setTimeout(() => showNotifPopup(item), idx * 450);
+              refreshActiveTabIfMatching(item.tab);
+            });
+          }
+          saveSeenKeys([...seen, ...newItems.map(i => i.key)]);
+        }
+        renderNotifDropdown();
+      } catch {
+        // Silent retry on next cycle
+      }
+    }
+
+    function startNotificationPolling() {
+      stopNotificationPolling();
+      updateSoundBtnUI();
+      updateBrowserNotifUI();
+      pollNotifications(true);
+      notifPollTimer = setInterval(() => pollNotifications(false), 10000);
+    }
+
+    function stopNotificationPolling() {
+      if (notifPollTimer) {
+        clearInterval(notifPollTimer);
+        notifPollTimer = null;
+      }
+    }
+
     const api = async (url, options = {}) => {
       const res = await fetch(url, {
         ...options,
@@ -881,6 +1210,7 @@
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      unlockAudio();
       const errEl = document.getElementById('loginError');
       errEl.classList.add('hidden');
       try {
@@ -906,6 +1236,10 @@
     });
 
     function logout() {
+      stopNotificationPolling();
+      notifFeedItems = [];
+      unreadNotifCount = 0;
+      renderNotifDropdown();
       localStorage.clear(); token = null; currentUser = null;
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
@@ -965,6 +1299,7 @@
 
       document.getElementById('navMenu').innerHTML = tabs.map(t => `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap text-slate-300 hover:bg-slate-800/80 hover:text-white transition">${t.label}</button>`).join('');
       switchTab(isSuper ? 'superadmin' : isSecurity ? 'visitors' : 'dashboard');
+      startNotificationPolling();
     }
 
     function switchTab(tabId) {
