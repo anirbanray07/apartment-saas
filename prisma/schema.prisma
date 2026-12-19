@@ -357,3 +357,20 @@ model AuditLog {
 
   @@index([associationId, createdAt])
 }
+
+model Feedback {
+  id              String   @id @default(cuid())
+  category        String   @default("SUGGESTION")
+  subject         String
+  message         String
+  status          String   @default("NEW")
+  adminReply      String?
+  userId          String
+  userName        String
+  userEmail       String
+  userRole        String
+  associationId   String?
+  associationName String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
