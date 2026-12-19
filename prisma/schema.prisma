@@ -21,6 +21,7 @@ model Association {
   gstApplicable    Boolean  @default(false)
   subscriptionPlan String   @default("PRO") // FREE | PRO | ENTERPRISE
   monthlySaasFee   Float    @default(2500)
+  isDemo           Boolean  @default(false)
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
