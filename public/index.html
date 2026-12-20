@@ -30,9 +30,9 @@
     <div class="absolute -top-24 -left-24 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-    <div class="relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 max-w-md w-full p-8 sm:p-10">
-      <div class="text-center mb-8">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-lg shadow-indigo-500/25">
+    <div class="relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 max-w-md w-full p-7 sm:p-9 space-y-6">
+      <div class="text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-16 h-16 mx-auto mb-3 rounded-2xl shadow-lg shadow-indigo-500/25">
           <defs>
             <linearGradient id="logoBgLogin" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#4f46e5"/>
@@ -42,45 +42,58 @@
           <rect width="64" height="64" rx="16" fill="url(#logoBgLogin)"/>
           <rect x="34" y="11" width="10" height="3" rx="1.5" fill="#34d399"/>
           <rect x="30" y="15" width="18" height="33" rx="2.5" fill="#ffffff"/>
-          <rect x="33.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
           <rect x="14" y="25" width="14" height="23" rx="2.5" fill="#e0e7ff"/>
-          <rect x="16.5" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="16.5" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="16.5" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
           <rect x="11" y="48" width="42" height="4.5" rx="2.25" fill="#10b981"/>
         </svg>
         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full mb-2">
           Smart Society Living
         </span>
         <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">NivasDesk</h1>
-        <p class="text-sm text-slate-500 mt-1">Residential Community & Welfare Portal</p>
+        <p class="text-xs text-slate-500 mt-1">Residential Community & Welfare Portal</p>
       </div>
 
-      <form id="loginForm" class="space-y-4">
+      <form id="loginForm" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Email Address</label>
-          <input id="loginEmail" type="email" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="you@domain.com" />
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Email Address</label>
+          <input id="loginEmail" type="email" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="you@domain.com" />
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Password</label>
-          <input id="loginPassword" type="password" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="••••••••" />
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Password</label>
+          <input id="loginPassword" type="password" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="••••••••" />
         </div>
         <p id="loginError" class="text-rose-600 text-xs font-medium hidden bg-rose-50 border border-rose-200 p-3 rounded-xl"></p>
-        <button id="loginBtn" type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/25 transition active:scale-[0.99]">Sign In to Portal</button>
+        <button id="loginBtn" type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-indigo-600/25 transition active:scale-[0.99]">Sign In to Portal</button>
       </form>
 
-      <div class="mt-6 pt-5 border-t border-slate-100 text-center">
-        <p class="text-[11px] text-slate-400">Encrypted Access • Billing, Security & Community Desk</p>
+      <!-- PUBLIC LIVE DEMO ACCESS -->
+      <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800">🚀 Try Interactive Live Demo</span>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">1-Click Access</span>
+        </div>
+        <p class="text-[11px] text-slate-500">Explore all features instantly without creating an account:</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          <button type="button" onclick="demoLogin('ADMIN')" class="demo-login-btn bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-800 text-xs font-semibold py-2 px-2 rounded-xl transition">🏛 Admin</button>
+          <button type="button" onclick="demoLogin('TREASURER')" class="demo-login-btn bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-800 text-xs font-semibold py-2 px-2 rounded-xl transition">💰 Treasurer</button>
+          <button type="button" onclick="demoLogin('OWNER')" class="demo-login-btn bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-800 text-xs font-semibold py-2 px-2 rounded-xl transition">🏠 Owner</button>
+          <button type="button" onclick="demoLogin('TENANT')" class="demo-login-btn bg-white hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-slate-800 text-xs font-semibold py-2 px-2 rounded-xl transition">👤 Tenant</button>
+          <button type="button" onclick="demoLogin('SECURITY')" class="demo-login-btn col-span-2 sm:col-span-2 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-800 text-xs font-semibold py-2 px-2 rounded-xl transition">🛡 Gate Security</button>
+        </div>
+      </div>
+
+      <!-- REGISTER / REQUEST NEW SOCIETY -->
+      <div class="pt-3 border-t border-slate-100 text-center space-y-2">
+        <p class="text-xs text-slate-500">Want NivasDesk for your apartment or housing society?</p>
+        <button type="button" onclick="openRequestSocietyModal()" class="w-full border-2 border-indigo-600/20 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 font-bold py-2.5 px-4 rounded-xl text-xs transition">
+          🏢 Register / Request New Society
+        </button>
       </div>
     </div>
   </div>
@@ -100,21 +113,14 @@
           <rect width="64" height="64" rx="16" fill="url(#logoBgSide)"/>
           <rect x="34" y="11" width="10" height="3" rx="1.5" fill="#34d399"/>
           <rect x="30" y="15" width="18" height="33" rx="2.5" fill="#ffffff"/>
-          <rect x="33.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="33.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
-          <rect x="40.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="19.5" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="26" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="32.5" width="4" height="4" rx="1" fill="#4f46e5"/>
+          <rect x="33.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/><rect x="40.5" y="39" width="4" height="4" rx="1" fill="#4f46e5"/>
           <rect x="14" y="25" width="14" height="23" rx="2.5" fill="#e0e7ff"/>
-          <rect x="16.5" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="16.5" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="16.5" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
-          <rect x="22" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="29" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="35.5" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
+          <rect x="16.5" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/><rect x="22" y="42" width="3.5" height="3.5" rx="0.8" fill="#312e81"/>
           <rect x="11" y="48" width="42" height="4.5" rx="2.25" fill="#10b981"/>
         </svg>
         <div class="min-w-0">
@@ -139,6 +145,25 @@
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+      <!-- DEMO MODE BANNER -->
+      <div id="demoBanner" class="hidden mb-4 bg-gradient-to-r from-indigo-600 to-emerald-600 text-white px-4 py-3 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs">
+          <span class="font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-md mr-1.5">🧪 Demo Mode</span>
+          <span>Switch Role to Test:</span>
+          <span class="inline-flex flex-wrap gap-1 ml-1 mt-1 sm:mt-0">
+            <button onclick="demoLogin('ADMIN')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-semibold">Admin</button>
+            <button onclick="demoLogin('TREASURER')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-semibold">Treasurer</button>
+            <button onclick="demoLogin('OWNER')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-semibold">Owner</button>
+            <button onclick="demoLogin('TENANT')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-semibold">Tenant</button>
+            <button onclick="demoLogin('SECURITY')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-semibold">Gate</button>
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openRequestSocietyModal()" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition">🏢 Request For Your Society</button>
+          <button onclick="logout()" class="bg-slate-900/40 hover:bg-slate-900/60 px-3 py-1.5 rounded-xl text-xs font-semibold">Exit Demo</button>
+        </div>
+      </div>
+
       <!-- TOP LIVE NOTIFICATION & SOUND BAR -->
       <div class="mb-5 flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur border border-slate-200/80 px-4 py-2.5 rounded-2xl shadow-sm">
         <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -147,17 +172,14 @@
         </div>
 
         <div class="flex items-center gap-2 relative">
-          <!-- Sound Enable/Disable Toggle -->
           <button id="soundToggleBtn" onclick="toggleNotifSound()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition">
             🔊 Sound On
           </button>
 
-          <!-- Browser Desktop Notification Permission -->
           <button id="browserNotifBtn" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
             🖥 Enable Popups
           </button>
 
-          <!-- Notification Bell -->
           <button id="notifBellBtn" onclick="toggleNotifDropdown(event)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-slate-700 transition" title="Notifications">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -165,7 +187,6 @@
             <span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none shadow">0</span>
           </button>
 
-          <!-- Notification Dropdown -->
           <div id="notifDropdown" class="hidden absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
               <span class="font-bold text-xs uppercase tracking-wider text-slate-700">Recent Notifications</span>
@@ -183,20 +204,34 @@
         <button onclick="toggleModal('passwordModal', true)" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">Change Password</button>
       </div>
 
-      <!-- SUPER ADMIN PANEL (VISIBLE ONLY TO SUPER_ADMIN) -->
+      <!-- SUPER ADMIN PANEL -->
       <section id="tab-superadmin" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">NivasDesk Control Center</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage societies, users, demo environment & user feedback (KPIs exclude Demo)</p>
+            <p class="text-xs text-slate-500 mt-0.5">Manage onboarding requests, societies, users & feedback (KPIs exclude Demo)</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="seedDemoBtn" onclick="seedDemoSociety()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Create Demo Society</button>
-            <button onclick="toggleModal('societyModal', true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Onboard New Society</button>
+            <button onclick="openNewSocietyModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Onboard New Society</button>
           </div>
         </div>
 
-        <div id="superKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></div>
+        <div id="superKpiGrid" class="grid grid-cols-2 lg:grid-cols-6 gap-4"></div>
+
+        <!-- SOCIETY ONBOARDING REQUESTS INBOX -->
+        <div class="bg-white rounded-2xl shadow-sm border border-indigo-200/80 overflow-x-auto">
+          <div class="px-5 py-3.5 border-b border-indigo-100 bg-indigo-50/60 flex justify-between items-center">
+            <span class="font-bold text-sm text-indigo-950">🏢 New Society Onboarding Requests</span>
+            <span id="superReqCount" class="text-xs font-semibold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">0 Pending</span>
+          </div>
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50/80 border-b text-slate-500 uppercase text-[11px] tracking-wider">
+              <tr><th class="p-3.5">Society & Flats</th><th class="p-3.5">Requester (Admin Contact)</th><th class="p-3.5">UPI / Notes</th><th class="p-3.5">Status</th><th class="p-3.5">Actions</th></tr>
+            </thead>
+            <tbody id="societyRequestsTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
 
         <!-- SOCIETIES TABLE -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
@@ -245,7 +280,14 @@
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Society Overview</h1>
             <p class="text-xs text-slate-500 mt-0.5">Real-time summary of flats, collections, dues & community activity</p>
           </div>
-          <span class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold px-3 py-1 rounded-full">Society Portal (INR ₹)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openSettingsModal()" class="settings-admin-only bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-sm transition">⚙️ Society & UPI Settings</button>
+            <span class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold px-3 py-1.5 rounded-full">Society Portal (INR ₹)</span>
+          </div>
+        </div>
+        <div id="missingUpiBanner" class="hidden bg-indigo-50 border border-indigo-200 text-indigo-900 px-4 py-3 rounded-2xl flex flex-wrap justify-between items-center gap-2 text-xs">
+          <span><strong>Setup Tip:</strong> Your Society UPI ID is not added yet. You can collect <strong>Cash / Cheque</strong> now or add your UPI ID to enable QR payments.</span>
+          <button onclick="openSettingsModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-semibold">Add UPI & Society Details</button>
         </div>
         <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -279,14 +321,15 @@
         </div>
       </section>
 
-      <!-- BILLING & UTR VERIFICATION -->
+      <!-- BILLING, CASH & UTR VERIFICATION -->
       <section id="tab-billing" class="tab-section hidden space-y-6">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Maintenance Billing & Payments</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Download PDF bills, pay via UPI QR & submit UTR for receipt verification</p>
+            <p class="text-xs text-slate-500 mt-0.5">Download PDF bills, record Cash/Cheque receipts, or pay via UPI QR & submit UTR</p>
           </div>
           <div class="finance-only flex flex-wrap items-center gap-2">
+            <button onclick="openQuickCashModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">💵 + Record Cash / Offline</button>
             <input id="billMonthInput" type="month" value="2027-01" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-white" />
             <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 px-3 py-2 rounded-xl cursor-pointer font-medium">
               <input id="applyLateFeeChk" type="checkbox" class="rounded" /> Apply Late Fee
@@ -297,13 +340,13 @@
 
         <div id="claimsSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
           <div class="flex justify-between items-center">
-            <h3 class="font-bold text-slate-800">UPI / Bank UTR Verification Queue</h3>
+            <h3 class="font-bold text-slate-800">UPI / Bank / Cash Claim Verification Queue</h3>
             <span id="pendingClaimsBadge" class="text-xs bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-semibold">0 Pending</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 border-b text-slate-500 uppercase text-[11px] tracking-wider">
-                <tr><th class="p-2.5">Flat / Invoice</th><th class="p-2.5">Mode & UTR Ref</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5">Action</th></tr>
+                <tr><th class="p-2.5">Flat / Invoice</th><th class="p-2.5">Mode & Ref / UTR</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5">Action</th></tr>
               </thead>
               <tbody id="claimsTable" class="divide-y divide-slate-100"></tbody>
             </table>
@@ -328,7 +371,7 @@
             <p class="text-xs text-slate-500 mt-0.5">General Ledger, Defaulter Reminders & Activity Audit Trail</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="openSettingsModal()" class="border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 rounded-xl text-sm font-medium transition">Billing & Bank Settings</button>
+            <button onclick="openSettingsModal()" class="settings-admin-only border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 rounded-xl text-sm font-medium transition">Society, UPI & Billing Settings</button>
             <button onclick="downloadAuthFile('/api/reports/export-ledger', 'General-Ledger.csv')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm font-semibold transition">Export Ledger CSV</button>
             <button onclick="toggleModal('expenseModal', true)" class="finance-only bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">+ Record Expense</button>
           </div>
@@ -472,7 +515,7 @@
         <div id="noticesList" class="space-y-4"></div>
       </section>
 
-      <!-- FEEDBACK & SUGGESTIONS (FOR ALL SOCIETY USERS) -->
+      <!-- FEEDBACK & SUGGESTIONS -->
       <section id="tab-feedback" class="tab-section hidden space-y-6">
         <div>
           <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Feedback & Suggestions</h1>
@@ -511,6 +554,114 @@
   </div>
 
   <!-- MODALS -->
+  <!-- PUBLIC REQUEST NEW SOCIETY MODAL -->
+  <div id="requestSocietyModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+    <form onsubmit="submitSocietyRequest(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">Society Onboarding Request</span>
+        <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">Register Your Apartment / Society</h3>
+        <p class="text-xs text-slate-500">Fill the mandatory details below. Super Admin will contact you at your email to activate your society.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2">
+          <label class="text-[11px] font-semibold text-slate-500">Society Name *</label>
+          <input id="reqSocName" name="societyName" required minlength="2" placeholder="e.g. Green Valley Residency" class="w-full border rounded-xl p-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Short Code *</label>
+          <input id="reqSocCode" name="shortCode" required minlength="2" maxlength="4" placeholder="GV" class="w-full border rounded-xl p-2 text-sm uppercase" />
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Full Address *</label>
+        <input name="address" required minlength="4" placeholder="Plot / Street, City, Pin" class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Approx. Total Flats *</label>
+          <input name="totalFlats" type="number" min="1" required placeholder="e.g. 48" class="w-full border rounded-xl p-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Society UPI ID (Optional)</label>
+          <input name="upiId" placeholder="Add now or later" class="w-full border rounded-xl p-2 text-sm" />
+        </div>
+      </div>
+      <hr class="my-1" />
+      <p class="text-[11px] font-bold uppercase text-slate-400">Society Admin / Contact Person *</p>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Your Full Name *</label>
+        <input name="requesterName" required minlength="2" placeholder="Secretary / President / Admin Name" class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Email Address *</label>
+          <input name="requesterEmail" type="email" required placeholder="admin@society.in" class="w-full border rounded-xl p-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500">Mobile Number *</label>
+          <input name="requesterPhone" required minlength="8" placeholder="98XXXXXXXX" class="w-full border rounded-xl p-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Additional Notes (Optional)</label>
+        <textarea name="notes" rows="2" placeholder="Any specific requirement or preferred plan..." class="w-full border rounded-xl p-2 text-sm"></textarea>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('requestSocietyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button id="reqSocSubmitBtn" type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-semibold">Send Request</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- CONTACT REQUESTER VIA EMAIL MODAL (SUPER ADMIN) -->
+  <div id="contactRequestModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="markRequestContacted(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900">📧 Contact Requester via Email</h3>
+      <input type="hidden" id="contactReqId" />
+      <div>
+        <label class="text-xs text-slate-500">To Email</label>
+        <input id="contactReqEmail" readonly class="w-full border bg-slate-50 rounded-xl p-2 text-sm font-semibold" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Email Subject</label>
+        <input id="contactReqSubject" required class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Email Message</label>
+        <textarea id="contactReqBody" rows="5" required class="w-full border rounded-xl p-2 text-sm"></textarea>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="openMailto()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2 px-2 rounded-xl text-xs">✉ Email App</button>
+        <button type="button" onclick="openGmailCompose()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold py-2 px-2 rounded-xl text-xs">📬 Gmail Web</button>
+        <button type="button" onclick="copyContactDetails()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-2 rounded-xl text-xs">📋 Copy Text</button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Internal Admin Note</label>
+        <input id="contactReqNotes" placeholder="e.g. Sent onboarding email & pricing..." class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('contactRequestModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Close</button>
+        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-sm font-semibold">Mark as Contacted</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- SOCIETY CREATED CREDENTIALS MODAL (SUPER ADMIN) -->
+  <div id="createdCredsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div>
+        <span class="text-xs font-bold uppercase bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Society Activated</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Send Login Credentials to Admin</h3>
+      </div>
+      <pre id="createdCredsText" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono whitespace-pre-wrap text-slate-800"></pre>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="copyCreatedCreds()" class="bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-xs font-semibold">📋 Copy Details</button>
+        <button type="button" onclick="emailCreatedCreds()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-xs font-semibold">📧 Email to Admin</button>
+      </div>
+      <button type="button" onclick="toggleModal('createdCredsModal', false)" class="w-full border py-2 rounded-xl text-sm">Done</button>
+    </div>
+  </div>
+
   <!-- EDIT SOCIETY MODAL (SUPER ADMIN) -->
   <div id="editSocietyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <form onsubmit="submitEditSociety(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
@@ -522,7 +673,7 @@
       </div>
       <div><label class="text-xs text-slate-500">Address</label><input id="editSocAddress" required class="w-full border rounded-xl p-2 text-sm" /></div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-xs text-slate-500">UPI ID</label><input id="editSocUpi" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">UPI ID (Optional)</label><input id="editSocUpi" placeholder="Optional" class="w-full border rounded-xl p-2 text-sm" /></div>
         <div><label class="text-xs text-slate-500">Bank Account Name</label><input id="editSocBank" required class="w-full border rounded-xl p-2 text-sm" /></div>
       </div>
       <div class="grid grid-cols-2 gap-2">
@@ -618,13 +769,13 @@
     </form>
   </div>
 
-  <!-- UPI & UTR CLAIM MODAL -->
+  <!-- UPI / BANK / CASH CLAIM MODAL (RESIDENT & ADMIN) -->
   <div id="upiModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <form onsubmit="submitUtrClaim(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
-      <h3 class="text-lg font-bold text-center">Pay via UPI & Submit UTR</h3>
+      <h3 class="text-lg font-bold text-center">Pay & Submit Reference</h3>
       <p id="upiInvoiceInfo" class="text-xs text-center text-slate-600 font-medium"></p>
-      <div id="upiQrBox" class="flex justify-center p-3 bg-slate-50 rounded-xl border"></div>
-      <p class="text-[11px] text-center text-slate-500">1. Scan QR & complete payment in GPay/PhonePe/Paytm.<br>2. Enter the 12-digit UTR / Ref No below for Treasurer verification.</p>
+      <div id="upiQrBox" class="flex justify-center p-3 bg-slate-50 rounded-xl border text-center"></div>
+      <p id="upiModalHint" class="text-[11px] text-center text-slate-500">1. Complete payment via UPI/Bank/Cash.<br>2. Enter UTR or Reference below for Treasurer verification.</p>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-[11px] font-semibold text-slate-500">Amount Paid (₹)</label>
@@ -632,16 +783,16 @@
         </div>
         <div>
           <label class="text-[11px] font-semibold text-slate-500">Mode</label>
-          <select id="claimModeInput" class="w-full border rounded-xl px-2 py-1.5 text-sm">
-            <option value="UPI">UPI</option><option value="NEFT">NEFT</option><option value="IMPS">IMPS</option><option value="CHEQUE">CHEQUE</option>
+          <select id="claimModeInput" onchange="onClaimModeChange()" class="w-full border rounded-xl px-2 py-1.5 text-sm">
+            <option value="UPI">UPI</option><option value="NEFT">NEFT</option><option value="IMPS">IMPS</option><option value="CHEQUE">CHEQUE</option><option value="CASH">CASH</option>
           </select>
         </div>
       </div>
-      <input id="upiTxnInput" type="text" required minlength="6" placeholder="UTR / Transaction Ref No (Required)" class="w-full border rounded-xl px-3 py-2 text-sm uppercase" />
+      <input id="upiTxnInput" type="text" required minlength="4" placeholder="UTR / Transaction Ref No (Required)" class="w-full border rounded-xl px-3 py-2 text-sm uppercase" />
       <input id="claimRemarksInput" type="text" placeholder="Remarks (Optional)" class="w-full border rounded-xl px-3 py-2 text-sm" />
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="toggleModal('upiModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-sm font-semibold">Submit UTR</button>
+        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-sm font-semibold">Submit Claim</button>
       </div>
     </form>
   </div>
@@ -649,16 +800,26 @@
   <!-- TREASURER CASH/CHEQUE DIRECT PAYMENT MODAL -->
   <div id="cashModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <form onsubmit="submitCashPayment(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
-      <h3 class="text-lg font-bold">Record Offline Payment</h3>
-      <p id="cashInvoiceInfo" class="text-xs text-slate-600"></p>
-      <input id="cashAmountInput" type="number" required class="w-full border rounded-xl p-2 text-sm" placeholder="Amount (₹)" />
-      <select id="cashModeInput" class="w-full border rounded-xl p-2 text-sm">
-        <option value="CASH">CASH</option><option value="CHEQUE">CHEQUE</option><option value="BANK">BANK TRANSFER</option>
-      </select>
-      <input id="cashRefInput" type="text" placeholder="Cheque No / Voucher Ref" class="w-full border rounded-xl p-2 text-sm" />
+      <h3 class="text-lg font-bold">💵 Record Cash / Offline Payment</h3>
+      <p id="cashInvoiceInfo" class="text-xs text-slate-600 font-medium"></p>
+      <div id="cashInvoiceSelectWrap" class="hidden">
+        <label class="text-[11px] font-semibold text-slate-500">Select Pending Invoice</label>
+        <select id="cashInvoiceSelect" onchange="onQuickCashInvoiceChange()" class="w-full border rounded-xl p-2 text-sm"></select>
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Amount Received (₹)</label>
+        <input id="cashAmountInput" type="number" step="1" required class="w-full border rounded-xl p-2 text-sm" placeholder="Amount (₹)" />
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Payment Mode</label>
+        <select id="cashModeInput" class="w-full border rounded-xl p-2 text-sm">
+          <option value="CASH">CASH (Cash in Hand)</option><option value="CHEQUE">CHEQUE</option><option value="BANK">BANK TRANSFER</option>
+        </select>
+      </div>
+      <input id="cashRefInput" type="text" placeholder="Cash Voucher / Cheque No (Optional)" class="w-full border rounded-xl p-2 text-sm" />
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="toggleModal('cashModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
-        <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Receipt</button>
+        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-sm font-semibold">Save Receipt</button>
       </div>
     </form>
   </div>
@@ -702,12 +863,19 @@
     </form>
   </div>
 
-  <!-- ASSOCIATION SETTINGS MODAL -->
+  <!-- ASSOCIATION SETTINGS MODAL (SOCIETY ADMIN CAN EDIT DETAILS & ADD UPI LATER) -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
-      <h3 class="text-lg font-bold">Billing & Bank Settings</h3>
-      <div><label class="text-xs text-slate-500">Society UPI ID</label><input id="setUpiId" name="upiId" required class="w-full border rounded-xl p-2 text-sm" /></div>
-      <div><label class="text-xs text-slate-500">Bank Account Name (for Ledger)</label><input id="setBankName" name="bankAccountName" required class="w-full border rounded-xl p-2 text-sm" /></div>
+    <form onsubmit="submitSettings(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <h3 class="text-lg font-bold">Society Details, UPI & Billing Settings</h3>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2"><label class="text-xs text-slate-500">Society Name</label><input id="setSocName" name="name" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Short Code</label><input id="setSocCode" name="shortCode" maxlength="4" required class="w-full border rounded-xl p-2 text-sm uppercase" /></div>
+      </div>
+      <div><label class="text-xs text-slate-500">Society Address</label><input id="setSocAddress" name="address" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Society UPI ID (Optional)</label><input id="setUpiId" name="upiId" placeholder="e.g. mysociety@sbi" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Bank Account Name (for Ledger)</label><input id="setBankName" name="bankAccountName" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="text-xs text-slate-500">Billing Mode</label><select id="setBillingMode" name="billingMode" class="w-full border rounded-xl p-2 text-sm"><option value="PER_SQFT">Per Sq.Ft</option><option value="FIXED">Fixed Monthly</option></select></div>
         <div><label class="text-xs text-slate-500">Rate / Sq.Ft (₹)</label><input id="setRate" name="ratePerSqFt" type="number" step="0.5" class="w-full border rounded-xl p-2 text-sm" /></div>
@@ -752,28 +920,29 @@
     </form>
   </div>
 
-  <!-- ONBOARD SOCIETY MODAL (SUPER ADMIN) -->
+  <!-- ONBOARD SOCIETY MODAL (SUPER ADMIN — UPI OPTIONAL) -->
   <div id="societyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
       <h3 class="text-lg font-bold">Onboard New Apartment Society</h3>
-      <input name="name" placeholder="Society Name" required class="w-full border rounded-xl p-2 text-sm" />
+      <input type="hidden" id="socReqId" name="requestId" />
+      <input id="socName" name="name" placeholder="Society Name *" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="shortCode" placeholder="Logo Code (EH)" maxlength="4" required class="border rounded-xl p-2 text-sm" />
-        <input name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-xl p-2 text-sm" />
+        <input id="socCode" name="shortCode" placeholder="Logo Code (EH) *" maxlength="4" required class="border rounded-xl p-2 text-sm uppercase" />
+        <input id="socRate" name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-xl p-2 text-sm" />
       </div>
-      <input name="address" placeholder="Full Address" required class="w-full border rounded-xl p-2 text-sm" />
-      <input name="upiId" placeholder="Society UPI ID" required class="w-full border rounded-xl p-2 text-sm" />
+      <input id="socAddress" name="address" placeholder="Full Address *" required class="w-full border rounded-xl p-2 text-sm" />
+      <input id="socUpi" name="upiId" placeholder="Society UPI ID (Optional — can add later)" class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <select name="subscriptionPlan" class="border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
-        <input name="monthlySaasFee" type="number" value="2500" class="border rounded-xl p-2 text-sm" />
+        <select id="socPlan" name="subscriptionPlan" class="border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
+        <input id="socFee" name="monthlySaasFee" type="number" value="2500" class="border rounded-xl p-2 text-sm" />
       </div>
       <hr />
       <p class="text-xs font-semibold text-slate-500 uppercase">Initial Society Admin Login</p>
-      <input name="adminName" placeholder="Admin Name" required class="w-full border rounded-xl p-2 text-sm" />
-      <input name="adminEmail" type="email" placeholder="Admin Email" required class="w-full border rounded-xl p-2 text-sm" />
+      <input id="socAdminName" name="adminName" placeholder="Admin Name *" required class="w-full border rounded-xl p-2 text-sm" />
+      <input id="socAdminEmail" name="adminEmail" type="email" placeholder="Admin Email *" required class="w-full border rounded-xl p-2 text-sm" />
       <div class="grid grid-cols-2 gap-2">
-        <input name="adminPhone" placeholder="Phone" required class="border rounded-xl p-2 text-sm" />
-        <input name="adminPassword" placeholder="Temp Password" required minlength="6" class="border rounded-xl p-2 text-sm" />
+        <input id="socAdminPhone" name="adminPhone" placeholder="Phone *" required class="border rounded-xl p-2 text-sm" />
+        <input id="socAdminPassword" name="adminPassword" placeholder="Temp Password *" required minlength="6" class="border rounded-xl p-2 text-sm" />
       </div>
       <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Create Society</button></div>
     </form>
@@ -886,9 +1055,11 @@
     let activeInvoice = null;
     let invoiceCache = {};
     let superSocietyCache = {};
+    let superRequestCache = {};
     let superUsersList = [];
     let superUserCache = {};
     let superFeedbackCache = {};
+    let lastCreatedCreds = null;
     let chartInstance = null;
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -901,14 +1072,90 @@
       el.className = `${color} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto transition`;
       el.textContent = msg;
       box.appendChild(el);
-      setTimeout(() => el.remove(), 4000);
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    // ==========================================
+    // PUBLIC LIVE DEMO & SOCIETY ONBOARD REQUEST
+    // ==========================================
+    async function demoLogin(role) {
+      unlockAudio();
+      const btns = document.querySelectorAll('.demo-login-btn');
+      btns.forEach(b => b.disabled = true);
+      try {
+        const res = await fetch('/api/public/demo-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role }),
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch { throw new Error('Server is starting up. Please try again in a few seconds.'); }
+        if (!res.ok) throw new Error(data.error || 'Demo login failed');
+        token = data.token;
+        currentUser = data.user;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(currentUser));
+        initApp();
+        showToast(`Entered Live Demo as ${role}!`, 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btns.forEach(b => b.disabled = false);
+      }
+    }
+
+    function openRequestSocietyModal() {
+      toggleModal('requestSocietyModal', true);
+    }
+
+    document.getElementById('reqSocName')?.addEventListener('input', (e) => {
+      const codeInput = document.getElementById('reqSocCode');
+      if (!codeInput.dataset.touched) {
+        const words = e.target.value.trim().split(/\s+/).filter(Boolean);
+        const code = words.length >= 2
+          ? (words[0][0] + words[1][0]).toUpperCase()
+          : e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase();
+        codeInput.value = code;
+      }
+    });
+    document.getElementById('reqSocCode')?.addEventListener('input', (e) => {
+      e.target.dataset.touched = e.target.value ? '1' : '';
+    });
+
+    async function submitSocietyRequest(e) {
+      e.preventDefault();
+      const btn = document.getElementById('reqSocSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      try {
+        const body = Object.fromEntries(new FormData(e.target));
+        const res = await fetch('/api/public/society-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch { throw new Error('Invalid server response.'); }
+        if (!res.ok) throw new Error(data.error || 'Failed to submit request');
+        toggleModal('requestSocietyModal', false);
+        e.target.reset();
+        document.getElementById('reqSocCode').dataset.touched = '';
+        showToast(data.message || 'Request submitted! Super Admin will contact your email.');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Request';
+      }
     }
 
     // ==========================================
     // NOTIFICATION SOUND, POPUP & LIVE POLLING
     // ==========================================
     let audioCtx = null;
-    let soundEnabled = localStorage.getItem('nivas_sound_enabled') !== 'false'; // Default ON
+    let soundEnabled = localStorage.getItem('nivas_sound_enabled') !== 'false';
     let notifPollTimer = null;
     let notifFeedItems = [];
     let unreadNotifCount = 0;
@@ -917,9 +1164,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       return audioCtx;
     }
 
@@ -1027,7 +1272,6 @@
     function showNotifPopup(item) {
       playNotifSound(item.soundType || 'chime');
 
-      // 1. Rich In-App Pop-up Card
       const box = document.getElementById('toastContainer');
       const el = document.createElement('div');
       const borderCol = item.soundType === 'alert'
@@ -1053,7 +1297,6 @@
       box.appendChild(el);
       setTimeout(() => el.remove(), 6500);
 
-      // 2. Browser Desktop Notification Pop-up
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
           const sysNotif = new Notification(item.title, { body: item.message, tag: item.key });
@@ -1134,9 +1377,7 @@
 
     function refreshActiveTabIfMatching(tab) {
       const dashSec = document.getElementById('tab-dashboard');
-      if (dashSec && !dashSec.classList.contains('hidden')) {
-        loadDashboard();
-      }
+      if (dashSec && !dashSec.classList.contains('hidden')) loadDashboard();
       const section = document.getElementById(`tab-${tab}`);
       if (!section || section.classList.contains('hidden')) return;
       if (tab === 'visitors') loadVisitors();
@@ -1161,9 +1402,7 @@
           if (isFirstRun && isFreshLogin) {
             const urgentItems = newItems.filter(i => i.urgent);
             unreadNotifCount = urgentItems.length;
-            if (urgentItems.length > 0) {
-              showNotifPopup(urgentItems[0]);
-            }
+            if (urgentItems.length > 0) showNotifPopup(urgentItems[0]);
           } else {
             unreadNotifCount += newItems.length;
             newItems.slice(0, 3).forEach((item, idx) => {
@@ -1174,9 +1413,7 @@
           saveSeenKeys([...seen, ...newItems.map(i => i.key)]);
         }
         renderNotifDropdown();
-      } catch {
-        // Silent retry on next cycle
-      }
+      } catch {}
     }
 
     function startNotificationPolling() {
@@ -1188,10 +1425,7 @@
     }
 
     function stopNotificationPolling() {
-      if (notifPollTimer) {
-        clearInterval(notifPollTimer);
-        notifPollTimer = null;
-      }
+      if (notifPollTimer) { clearInterval(notifPollTimer); notifPollTimer = null; }
     }
 
     const api = async (url, options = {}) => {
@@ -1202,11 +1436,7 @@
       if (res.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
       const text = await res.text();
       let data = {};
-      try {
-        data = text ? JSON.parse(text) : {};
-      } catch {
-        throw new Error('Server is waking up or returned an invalid response. Please try again.');
-      }
+      try { data = text ? JSON.parse(text) : {}; } catch { throw new Error('Server is waking up or returned an invalid response. Please try again.'); }
       if (!res.ok) throw new Error(data.error || 'Request failed');
       return data;
     };
@@ -1221,9 +1451,7 @@
         a.download = filename;
         a.click();
         URL.revokeObjectURL(a.href);
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
@@ -1240,11 +1468,7 @@
         });
         const text = await res.text();
         let data = {};
-        try {
-          data = text ? JSON.parse(text) : {};
-        } catch {
-          throw new Error('Server is waking up. Please wait a few seconds and try again.');
-        }
+        try { data = text ? JSON.parse(text) : {}; } catch { throw new Error('Server is waking up. Please wait a few seconds and try again.'); }
         if (!res.ok) throw new Error(data.error || 'Login failed');
         token = data.token; currentUser = data.user;
         localStorage.setItem('token', token);
@@ -1287,17 +1511,22 @@
       const isSuper = r === 'SUPER_ADMIN';
       const isManager = ['ADMIN', 'PRESIDENT', 'SECRETARY'].includes(r);
       const isFinance = ['ADMIN', 'PRESIDENT', 'TREASURER', 'ACCOUNTANT'].includes(r);
+      const isSettingsAdmin = ['ADMIN', 'PRESIDENT', 'TREASURER'].includes(r);
       const isAdminAny = isManager || isFinance;
       const isSecurity = r === 'SECURITY';
+      const isDemo = Boolean(currentUser.association?.isDemo);
 
+      document.getElementById('demoBanner').classList.toggle('hidden', isSuper || !isDemo);
       document.getElementById('societyName').textContent = isSuper ? 'NivasDesk Admin' : (currentUser.association?.name || 'NivasDesk');
       document.getElementById('userRoleBadge').textContent = r;
       document.getElementById('userNameDisplay').textContent = currentUser.name;
       document.getElementById('userFlatDisplay').textContent = isSuper ? 'Control Center' : (currentUser.flatNumber ? `Flat ${currentUser.flatNumber}` : 'Committee / Staff');
       document.getElementById('mustChangePwdBanner').classList.toggle('hidden', !currentUser.mustChangePassword);
+      document.getElementById('missingUpiBanner').classList.toggle('hidden', isSuper || !isSettingsAdmin || Boolean(currentUser.association?.upiId));
 
       document.querySelectorAll('.manager-only').forEach(el => el.classList.toggle('hidden', !isManager));
       document.querySelectorAll('.finance-only').forEach(el => el.classList.toggle('hidden', !isFinance));
+      document.querySelectorAll('.settings-admin-only').forEach(el => el.classList.toggle('hidden', !isSettingsAdmin));
       document.querySelectorAll('.security-admin-only').forEach(el => el.classList.toggle('hidden', !(isManager || isSecurity)));
 
       const tabs = isSuper
@@ -1305,7 +1534,7 @@
         : [
             { id: 'dashboard', label: 'Dashboard', show: true },
             { id: 'flats', label: 'Flats & Residents', show: !isSecurity },
-            { id: 'billing', label: 'Billing, UTR & PDF', show: !isSecurity },
+            { id: 'billing', label: 'Billing, Cash & PDF', show: !isSecurity },
             { id: 'accounting', label: 'Accounting & Reports', show: isFinance || r === 'SECRETARY' },
             { id: 'users', label: 'Users & Access', show: isManager || r === 'TREASURER' },
             { id: 'staff', label: 'Staff & Vendors', show: isAdminAny },
@@ -1350,9 +1579,10 @@
     // --- Super Admin ---
     async function loadSuperAdmin() {
       try {
-        const [d, users, feedbacks] = await Promise.all([
+        const [d, users, requests, feedbacks] = await Promise.all([
           api('/api/superadmin/overview'),
           api('/api/superadmin/users'),
+          api('/api/superadmin/society-requests').catch(() => []),
           api('/api/superadmin/feedback').catch(() => []),
         ]);
         superUsersList = users;
@@ -1375,9 +1605,12 @@
           { label: 'Active Societies', val: d.activeSocieties, color: 'text-emerald-600' },
           { label: 'Real Flats', val: d.totalFlats, color: 'text-slate-900' },
           { label: 'Monthly MRR', val: fmt(d.monthlyMrr), color: 'text-purple-700' },
+          { label: 'Pending Requests', val: d.pendingRequestsCount || 0, color: 'text-rose-600' },
           { label: 'New Feedback', val: d.newFeedbackCount || 0, color: 'text-amber-600' },
         ];
         document.getElementById('superKpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p><p class="text-2xl font-extrabold mt-1 ${c.color}">${c.val}</p></div>`).join('');
+
+        renderSocietyRequests(requests);
 
         superSocietyCache = {};
         document.getElementById('societiesTable').innerHTML = d.societies.map(s => {
@@ -1389,6 +1622,7 @@
               <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span>
               ${s.isDemo ? '<span class="ml-1 text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">DEMO</span>' : ''}
               <br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span>
+              <br><span class="text-[11px] font-normal text-slate-500">UPI: ${s.upiId ? esc(s.upiId) : '<span class="text-amber-600">Not added yet</span>'}</span>
             </td>
             <td class="p-3.5 text-slate-600">${s._count.flats} Flats • ${s._count.users} Users</td>
             <td class="p-3.5">
@@ -1408,6 +1642,153 @@
 
         renderSuperUsers();
         renderSuperFeedback(feedbacks);
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderSocietyRequests(list) {
+      const pendingCount = list.filter(r => r.status === 'PENDING').length;
+      document.getElementById('superReqCount').textContent = `${pendingCount} Pending`;
+      superRequestCache = {};
+
+      document.getElementById('societyRequestsTable').innerHTML = list.map(r => {
+        superRequestCache[r.id] = r;
+        const badge = r.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : r.status === 'CONTACTED' ? 'bg-indigo-100 text-indigo-700' : r.status === 'REJECTED' ? 'bg-slate-200 text-slate-600' : 'bg-rose-100 text-rose-700';
+        return `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="p-3.5 align-top">
+            <span class="font-bold text-slate-900">${esc(r.societyName)}</span>
+            <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(r.shortCode)}</span>
+            <span class="text-xs font-semibold text-indigo-700 ml-1">${r.totalFlats} Flats</span>
+            <br><span class="text-xs text-slate-500">${esc(r.address)}</span>
+          </td>
+          <td class="p-3.5 align-top">
+            <span class="font-semibold text-slate-800">${esc(r.requesterName)}</span><br>
+            <a href="mailto:${esc(r.requesterEmail)}" class="text-xs text-indigo-600 hover:underline font-medium">${esc(r.requesterEmail)}</a><br>
+            <span class="text-xs text-slate-500">📞 ${esc(r.requesterPhone)}</span>
+          </td>
+          <td class="p-3.5 align-top text-xs">
+            <p><span class="text-slate-400">UPI:</span> ${r.upiId ? `<span class="font-mono">${esc(r.upiId)}</span>` : '<span class="text-slate-400">Not provided</span>'}</p>
+            ${r.notes ? `<p class="text-slate-600 mt-1 max-w-xs">${esc(r.notes)}</p>` : ''}
+            ${r.adminNotes ? `<p class="text-indigo-700 mt-1 bg-indigo-50 p-1.5 rounded">Note: ${esc(r.adminNotes)}</p>` : ''}
+          </td>
+          <td class="p-3.5 align-top">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${esc(r.status)}</span>
+            <p class="text-[10px] text-slate-400 mt-1">${new Date(r.createdAt).toLocaleDateString('en-IN')}</p>
+          </td>
+          <td class="p-3.5 align-top space-y-1 whitespace-nowrap">
+            <div class="flex flex-wrap gap-1">
+              <button onclick="openContactRequestModal('${r.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">📧 Email</button>
+              ${r.status !== 'APPROVED' ? `<button onclick="approveRequestIntoModal('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">✅ Create Society</button>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${r.status === 'PENDING' || r.status === 'CONTACTED' ? `<button onclick="rejectSocietyRequest('${r.id}')" class="border border-slate-200 hover:bg-slate-100 px-2 py-0.5 rounded text-[11px]">Reject</button>` : ''}
+              <button onclick="deleteSocietyRequest('${r.id}')" class="border border-rose-200 text-rose-600 hover:bg-rose-50 px-2 py-0.5 rounded text-[11px]">Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400 text-xs">No onboarding requests yet</td></tr>';
+    }
+
+    function openContactRequestModal(id) {
+      const r = superRequestCache[id];
+      if (!r) return;
+      document.getElementById('contactReqId').value = r.id;
+      document.getElementById('contactReqEmail').value = r.requesterEmail;
+      document.getElementById('contactReqSubject').value = `Regarding your NivasDesk Onboarding Request for ${r.societyName}`;
+      document.getElementById('contactReqBody').value =
+        `Hello ${r.requesterName},\n\nThank you for requesting NivasDesk for ${r.societyName} (${r.totalFlats} flats).\n\nWe would be happy to activate your society portal and walk you through a quick setup. Please let us know a convenient time to connect.\n\nBest regards,\nNivasDesk Onboarding Team`;
+      document.getElementById('contactReqNotes').value = r.adminNotes || '';
+      toggleModal('contactRequestModal', true);
+    }
+
+    function openMailto() {
+      const to = document.getElementById('contactReqEmail').value;
+      const sub = encodeURIComponent(document.getElementById('contactReqSubject').value);
+      const body = encodeURIComponent(document.getElementById('contactReqBody').value);
+      window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+    }
+
+    function openGmailCompose() {
+      const to = encodeURIComponent(document.getElementById('contactReqEmail').value);
+      const sub = encodeURIComponent(document.getElementById('contactReqSubject').value);
+      const body = encodeURIComponent(document.getElementById('contactReqBody').value);
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${sub}&body=${body}`, '_blank');
+    }
+
+    async function copyContactDetails() {
+      const txt = `To: ${document.getElementById('contactReqEmail').value}\nSubject: ${document.getElementById('contactReqSubject').value}\n\n${document.getElementById('contactReqBody').value}`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Email & message copied to clipboard!');
+      } catch {
+        showToast('Copy failed — please select and copy manually.', 'error');
+      }
+    }
+
+    async function markRequestContacted(e) {
+      e.preventDefault();
+      const id = document.getElementById('contactReqId').value;
+      try {
+        await api(`/api/superadmin/society-requests/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: 'CONTACTED',
+            adminNotes: document.getElementById('contactReqNotes').value || 'Contacted via email',
+          }),
+        });
+        toggleModal('contactRequestModal', false);
+        showToast('Request marked as CONTACTED');
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openNewSocietyModal() {
+      document.getElementById('socReqId').value = '';
+      document.getElementById('socName').value = '';
+      document.getElementById('socCode').value = '';
+      document.getElementById('socAddress').value = '';
+      document.getElementById('socUpi').value = '';
+      document.getElementById('socAdminName').value = '';
+      document.getElementById('socAdminEmail').value = '';
+      document.getElementById('socAdminPhone').value = '';
+      document.getElementById('socAdminPassword').value = '';
+      toggleModal('societyModal', true);
+    }
+
+    function approveRequestIntoModal(id) {
+      const r = superRequestCache[id];
+      if (!r) return;
+      document.getElementById('socReqId').value = r.id;
+      document.getElementById('socName').value = r.societyName;
+      document.getElementById('socCode').value = r.shortCode;
+      document.getElementById('socAddress').value = r.address;
+      document.getElementById('socUpi').value = r.upiId || '';
+      document.getElementById('socAdminName').value = r.requesterName;
+      document.getElementById('socAdminEmail').value = r.requesterEmail;
+      document.getElementById('socAdminPhone').value = r.requesterPhone;
+      document.getElementById('socAdminPassword').value = `Welcome@${Math.floor(1000 + Math.random() * 9000)}`;
+      toggleModal('societyModal', true);
+    }
+
+    async function rejectSocietyRequest(id) {
+      const reason = prompt('Optional reason for rejection:');
+      if (reason === null) return;
+      try {
+        await api(`/api/superadmin/society-requests/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'REJECTED', adminNotes: reason || 'Rejected by Super Admin' }),
+        });
+        showToast('Request marked as rejected');
+        loadSuperAdmin();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function deleteSocietyRequest(id) {
+      if (!confirm('Delete this onboarding request permanently?')) return;
+      try {
+        await api(`/api/superadmin/society-requests/${id}`, { method: 'DELETE' });
+        showToast('Request deleted');
+        loadSuperAdmin();
       } catch (err) { showToast(err.message, 'error'); }
     }
 
@@ -1431,7 +1812,7 @@
       document.getElementById('editSocName').value = s.name;
       document.getElementById('editSocCode').value = s.shortCode;
       document.getElementById('editSocAddress').value = s.address;
-      document.getElementById('editSocUpi').value = s.upiId;
+      document.getElementById('editSocUpi').value = s.upiId || '';
       document.getElementById('editSocBank').value = s.bankAccountName || 'Association Bank A/c';
       document.getElementById('editSocBillingMode').value = s.billingMode || 'PER_SQFT';
       document.getElementById('editSocRate').value = s.ratePerSqFt;
@@ -1665,10 +2046,36 @@
     async function submitSociety(e) {
       e.preventDefault();
       try {
-        await api('/api/superadmin/societies', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-        toggleModal('societyModal', false); e.target.reset(); loadSuperAdmin();
-        showToast('New society onboarded');
+        const fd = Object.fromEntries(new FormData(e.target));
+        await api('/api/superadmin/societies', { method: 'POST', body: JSON.stringify(fd) });
+        toggleModal('societyModal', false);
+        e.target.reset();
+        loadSuperAdmin();
+        showToast('New society onboarded!');
+
+        lastCreatedCreds = {
+          email: fd.adminEmail,
+          societyName: fd.name,
+          text: `Society: ${fd.name}\nPortal URL: ${window.location.origin}\nAdmin Email: ${fd.adminEmail}\nTemporary Password: ${fd.adminPassword}\n\nNote: Please login and change your password, then add your Society UPI ID & settings anytime from Society Settings.`,
+        };
+        document.getElementById('createdCredsText').textContent = lastCreatedCreds.text;
+        toggleModal('createdCredsModal', true);
       } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function copyCreatedCreds() {
+      if (!lastCreatedCreds) return;
+      try {
+        await navigator.clipboard.writeText(lastCreatedCreds.text);
+        showToast('Credentials copied!');
+      } catch { showToast('Copy failed', 'error'); }
+    }
+
+    function emailCreatedCreds() {
+      if (!lastCreatedCreds) return;
+      const sub = encodeURIComponent(`Welcome to NivasDesk — ${lastCreatedCreds.societyName} Portal Login`);
+      const body = encodeURIComponent(`Hello,\n\nYour apartment society "${lastCreatedCreds.societyName}" is now live on NivasDesk!\n\n${lastCreatedCreds.text}\n\nRegards,\nNivasDesk Team`);
+      window.location.href = `mailto:${lastCreatedCreds.email}?subject=${sub}&body=${body}`;
     }
 
     async function toggleSocietyStatus(id, isActive) {
@@ -1725,7 +2132,7 @@
           { label: 'Total Flats', val: `${d.totalFlats} (${d.occupiedFlats} Occ)`, color: 'text-slate-900', border: 'border-t-indigo-500' },
           { label: 'Collected', val: fmt(d.totalCollected), color: 'text-emerald-600', border: 'border-t-emerald-500' },
           { label: 'Pending Dues', val: fmt(d.pendingDues), color: 'text-rose-600', border: 'border-t-rose-500' },
-          { label: 'Tickets / Gate / UTRs', val: `${d.openComplaints} / ${d.pendingVisitors} / ${d.pendingClaims || 0}`, color: 'text-amber-600', border: 'border-t-amber-500' },
+          { label: 'Tickets / Gate / Claims', val: `${d.openComplaints} / ${d.pendingVisitors} / ${d.pendingClaims || 0}`, color: 'text-amber-600', border: 'border-t-amber-500' },
         ];
         document.getElementById('kpiGrid').innerHTML = cards.map(c => `<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 border-t-4 ${c.border}"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p><p class="text-xl md:text-2xl font-extrabold mt-1.5 ${c.color}">${c.val}</p></div>`).join('');
         document.getElementById('dashNotices').innerHTML = d.notices.map(n => `<div class="p-3.5 bg-slate-50 rounded-xl border-l-4 border-indigo-500"><p class="font-semibold text-slate-800">${esc(n.title)}</p><p class="text-xs text-slate-500 mt-1">${esc(n.message)}</p></div>`).join('') || '<p class="text-slate-400">No notices</p>';
@@ -1770,7 +2177,7 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // --- Billing & UTR Verification ---
+    // --- Billing, Cash & UTR Verification ---
     async function loadBillingAndClaims() {
       try {
         const [invoices, claims] = await Promise.all([api('/api/invoices'), api('/api/payment-claims')]);
@@ -1793,9 +2200,10 @@
                 <button onclick="verifyClaim('${c.id}', 'REJECT')" class="bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Reject</button>
               ` : `<span class="text-xs text-slate-400">${c.verifiedByName ? 'By ' + esc(c.verifiedByName) : '-'}</span>`}
             </td>
-          </tr>`).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">No UTR payment claims yet</td></tr>';
+          </tr>`).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">No payment claims yet</td></tr>';
 
         invoiceCache = {};
+        const hasUpi = Boolean(currentUser.association?.upiId);
         document.getElementById('invoicesTable').innerHTML = invoices.map(i => {
           invoiceCache[i.id] = i;
           const due = i.totalAmount - i.paidAmount;
@@ -1809,12 +2217,12 @@
             <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(i.status)}</span></td>
             <td class="p-3.5 flex flex-wrap gap-1.5">
               <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-medium">PDF Bill</button>
-              ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${hasPendingClaim ? 'Submit Another UTR' : 'Pay UPI / UTR'}</button>` : ''}
-              ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Cash/Cheque</button>` : ''}
+              ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${hasPendingClaim ? 'Submit Another Ref' : (hasUpi ? 'Pay UPI / Ref' : 'Submit Cash / Bank Ref')}</button>` : ''}
+              ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg text-xs font-medium">💵 Cash / Offline</button>` : ''}
               ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${esc(i.payments[0].receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">PDF Receipt</button>` : ''}
             </td>
           </tr>`;
-        }).join('');
+        }).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400 text-xs">No invoices generated yet</td></tr>';
       } catch (err) { showToast(err.message, 'error'); }
     }
 
@@ -1831,6 +2239,18 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    function onClaimModeChange() {
+      const mode = document.getElementById('claimModeInput').value;
+      const input = document.getElementById('upiTxnInput');
+      if (mode === 'CASH') {
+        input.placeholder = 'Cash Handover Ref (e.g. CASH-OFFICE)';
+      } else if (mode === 'CHEQUE') {
+        input.placeholder = 'Cheque Number & Bank';
+      } else {
+        input.placeholder = 'UTR / Transaction Ref No (Required)';
+      }
+    }
+
     function openUpiModal(invoiceId) {
       const inv = invoiceCache[invoiceId];
       const due = inv.totalAmount - inv.paidAmount;
@@ -1839,10 +2259,23 @@
       document.getElementById('claimAmountInput').value = due;
       document.getElementById('upiTxnInput').value = '';
       document.getElementById('claimRemarksInput').value = '';
-      const qrBox = document.getElementById('upiQrBox'); qrBox.innerHTML = '';
-      const upiId = currentUser.association?.upiId || 'society@upi';
-      const socName = encodeURIComponent(currentUser.association?.name || 'Society');
-      new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=${socName}&am=${due}&tn=${inv.invoiceNo}&cu=INR`, width: 145, height: 145 });
+
+      const qrBox = document.getElementById('upiQrBox');
+      qrBox.innerHTML = '';
+      const upiId = currentUser.association?.upiId;
+      const modeSelect = document.getElementById('claimModeInput');
+
+      if (upiId) {
+        modeSelect.value = 'UPI';
+        const socName = encodeURIComponent(currentUser.association?.name || 'Society');
+        new QRCode(qrBox, { text: `upi://pay?pa=${upiId}&pn=${socName}&am=${due}&tn=${inv.invoiceNo}&cu=INR`, width: 145, height: 145 });
+        document.getElementById('upiModalHint').innerHTML = `1. Scan QR & pay via GPay/PhonePe/Paytm (UPI: <strong>${esc(upiId)}</strong>).<br>2. Enter UTR below for Treasurer verification.`;
+      } else {
+        modeSelect.value = 'CASH';
+        qrBox.innerHTML = `<div class="text-xs text-slate-600 p-2"><strong>UPI ID not set up by society yet.</strong><br>Pay via <strong>Cash / Cheque / Bank Transfer</strong> to <em>${esc(currentUser.association?.bankAccountName || 'Society Office')}</em> and submit reference below.</div>`;
+        document.getElementById('upiModalHint').innerHTML = 'Submit your Cash handover / Cheque / Bank transfer reference for Treasurer verification.';
+      }
+      onClaimModeChange();
       toggleModal('upiModal', true);
     }
 
@@ -1860,7 +2293,7 @@
           }),
         });
         toggleModal('upiModal', false);
-        showToast('UTR submitted! Treasurer will verify & issue PDF receipt.');
+        showToast('Payment reference submitted! Treasurer will verify & issue PDF receipt.');
         loadBillingAndClaims();
       } catch (err) { showToast(err.message, 'error'); }
     }
@@ -1868,7 +2301,7 @@
     async function verifyClaim(id, action) {
       let rejectionReason = null;
       if (action === 'REJECT') {
-        rejectionReason = prompt('Enter reason for rejection (e.g. UTR not found in bank statement):');
+        rejectionReason = prompt('Enter reason for rejection (e.g. Reference not matched):');
         if (rejectionReason === null) return;
       }
       try {
@@ -1882,10 +2315,36 @@
       const inv = invoiceCache[invoiceId];
       const due = inv.totalAmount - inv.paidAmount;
       activeInvoice = { id: inv.id, due };
+      document.getElementById('cashInvoiceSelectWrap').classList.add('hidden');
+      document.getElementById('cashInvoiceInfo').classList.remove('hidden');
       document.getElementById('cashInvoiceInfo').textContent = `${inv.invoiceNo} (${inv.flat.flatNumber}) — Balance: ${fmt(due)}`;
       document.getElementById('cashAmountInput').value = due;
+      document.getElementById('cashModeInput').value = 'CASH';
       document.getElementById('cashRefInput').value = '';
       toggleModal('cashModal', true);
+    }
+
+    function openQuickCashModal() {
+      const pending = Object.values(invoiceCache).filter(i => (i.totalAmount - i.paidAmount) > 0);
+      if (pending.length === 0) {
+        return showToast('All invoices are already paid! Generate monthly bills first if needed.', 'info');
+      }
+      document.getElementById('cashInvoiceInfo').classList.add('hidden');
+      document.getElementById('cashInvoiceSelectWrap').classList.remove('hidden');
+      const sel = document.getElementById('cashInvoiceSelect');
+      sel.innerHTML = pending.map(i => `<option value="${i.id}">${esc(i.flat.flatNumber)} • ${esc(i.invoiceNo)} (Due: ${fmt(i.totalAmount - i.paidAmount)})</option>`).join('');
+      document.getElementById('cashModeInput').value = 'CASH';
+      document.getElementById('cashRefInput').value = '';
+      onQuickCashInvoiceChange();
+      toggleModal('cashModal', true);
+    }
+
+    function onQuickCashInvoiceChange() {
+      const inv = invoiceCache[document.getElementById('cashInvoiceSelect').value];
+      if (!inv) return;
+      const due = inv.totalAmount - inv.paidAmount;
+      activeInvoice = { id: inv.id, due };
+      document.getElementById('cashAmountInput').value = due;
     }
 
     async function submitCashPayment(e) {
@@ -1900,7 +2359,7 @@
             transactionId: document.getElementById('cashRefInput').value,
           }),
         });
-        toggleModal('cashModal', false); showToast('Offline receipt recorded'); loadBillingAndClaims();
+        toggleModal('cashModal', false); showToast('Cash / Offline receipt recorded!'); loadBillingAndClaims();
       } catch (err) { showToast(err.message, 'error'); }
     }
 
@@ -1940,6 +2399,9 @@
 
     function openSettingsModal() {
       const a = currentUser.association || {};
+      document.getElementById('setSocName').value = a.name || '';
+      document.getElementById('setSocCode').value = a.shortCode || '';
+      document.getElementById('setSocAddress').value = a.address || '';
       document.getElementById('setUpiId').value = a.upiId || '';
       document.getElementById('setBankName').value = a.bankAccountName || 'Association Bank A/c';
       document.getElementById('setBillingMode').value = a.billingMode || 'PER_SQFT';
@@ -1957,7 +2419,10 @@
         const updated = await api('/api/association/settings', { method: 'PATCH', body: JSON.stringify(body) });
         currentUser.association = updated;
         localStorage.setItem('user', JSON.stringify(currentUser));
-        toggleModal('settingsModal', false); showToast('Society settings updated');
+        document.getElementById('societyName').textContent = updated.name;
+        document.getElementById('missingUpiBanner').classList.toggle('hidden', Boolean(updated.upiId));
+        toggleModal('settingsModal', false);
+        showToast('Society details & UPI settings updated');
       } catch (err) { showToast(err.message, 'error'); }
     }
 
