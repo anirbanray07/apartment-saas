@@ -100,29 +100,68 @@ function csvCell(val) {
 }
 
 function isSmtpConfigured() {
-  return Boolean(nodemailer && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  return Boolean(
+    (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL) ||
+    (nodemailer && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+  );
 }
 
 async function sendEmailSafe({ to, subject, text }) {
-  if (!isSmtpConfigured()) return { sent: false, smtpConfigured: false };
-  try {
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: Number(process.env.SMTP_PORT) === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to,
-      subject,
-      text,
-    });
-    return { sent: true, smtpConfigured: true };
-  } catch (err) {
-    console.error('Email send error:', err.message);
-    return { sent: false, smtpConfigured: true, error: err.message };
+  // 1. Brevo HTTP API (Works 100% on Render Free Tier via HTTPS Port 443)
+  if (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL) {
+    try {
+      const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'api-key': process.env.BREVO_API_KEY,
+        },
+        body: JSON.stringify({
+          sender: {
+            name: process.env.BREVO_SENDER_NAME || 'NivasDesk Support',
+            email: process.env.BREVO_SENDER_EMAIL,
+          },
+          to: [{ email: to }],
+          subject,
+          textContent: text,
+        }),
+      });
+      if (!resp.ok) {
+        const errTxt = await resp.text();
+        console.error('Brevo API error:', errTxt);
+        return { sent: false, smtpConfigured: true, error: 'Email provider rejected request' };
+      }
+      return { sent: true, smtpConfigured: true };
+    } catch (err) {
+      console.error('Brevo API fetch error:', err.message);
+      return { sent: false, smtpConfigured: true, error: err.message };
+    }
   }
+
+  // 2. Fallback: Standard SMTP (Localhost or Paid Render plans)
+  if (nodemailer && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: Number(process.env.SMTP_PORT) === 465,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to,
+        subject,
+        text,
+      });
+      return { sent: true, smtpConfigured: true };
+    } catch (err) {
+      console.error('Email send error:', err.message);
+      return { sent: false, smtpConfigured: true, error: err.message };
+    }
+  }
+
+  return { sent: false, smtpConfigured: false };
 }
 
 async function logAudit(req, { action, entityType, entityId = null, details = null, associationId = undefined }) {
