@@ -11,6 +11,9 @@ const QRCode = require('qrcode');
 const { z } = require('zod');
 const { PrismaClient } = require('@prisma/client');
 
+let nodemailer = null;
+try { nodemailer = require('nodemailer'); } catch {}
+
 const prisma = new PrismaClient();
 const app = express();
 
@@ -94,6 +97,32 @@ function csvCell(val) {
   let str = String(val ?? '');
   if (/^[=+\-@]/.test(str)) str = "'" + str;
   return `"${str.replace(/"/g, '""')}"`;
+}
+
+function isSmtpConfigured() {
+  return Boolean(nodemailer && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+async function sendEmailSafe({ to, subject, text }) {
+  if (!isSmtpConfigured()) return { sent: false, smtpConfigured: false };
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject,
+      text,
+    });
+    return { sent: true, smtpConfigured: true };
+  } catch (err) {
+    console.error('Email send error:', err.message);
+    return { sent: false, smtpConfigured: true, error: err.message };
+  }
 }
 
 async function logAudit(req, { action, entityType, entityId = null, details = null, associationId = undefined }) {
@@ -558,6 +587,7 @@ app.post('/api/public/society-requests', publicRequestLimiter, asyncHandler(asyn
     requesterName: z.string().trim().min(2, 'Your name is required').max(100),
     requesterEmail: z.string().trim().email('Valid email address is required'),
     requesterPhone: z.string().trim().min(8, 'Valid mobile number is required').max(20),
+    password: z.string().min(6, 'Password must be at least 6 characters').max(100),
     upiId: z.string().trim().max(100).optional().nullable().or(z.literal('')),
     notes: z.string().trim().max(500).optional().nullable().or(z.literal('')),
   });
@@ -565,16 +595,22 @@ app.post('/api/public/society-requests', publicRequestLimiter, asyncHandler(asyn
   const d = schema.parse(req.body);
   const cleanEmail = d.requesterEmail.toLowerCase();
 
+  const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } });
+  if (existingUser) {
+    return res.status(409).json({ error: 'An account with this email already exists. Please sign in or use a different email.' });
+  }
+
   const existingPending = await prisma.societyRequest.findFirst({
     where: {
       requesterEmail: cleanEmail,
-      societyName: { equals: d.societyName, mode: 'insensitive' },
-      status: 'PENDING',
+      status: { in: ['PENDING', 'CONTACTED'] },
     },
   });
   if (existingPending) {
-    return res.status(409).json({ error: 'A pending request for this society already exists. Our Super Admin will contact you soon.' });
+    return res.status(409).json({ error: `A request for "${existingPending.societyName}" with this email is already under review.` });
   }
+
+  const passwordHash = await bcrypt.hash(d.password, 12);
 
   const created = await prisma.societyRequest.create({
     data: {
@@ -585,14 +621,23 @@ app.post('/api/public/society-requests', publicRequestLimiter, asyncHandler(asyn
       requesterName: d.requesterName,
       requesterEmail: cleanEmail,
       requesterPhone: d.requesterPhone,
+      passwordHash,
       upiId: d.upiId ? d.upiId : null,
       notes: d.notes ? d.notes : null,
       status: 'PENDING',
     },
+    select: {
+      id: true,
+      societyName: true,
+      shortCode: true,
+      requesterEmail: true,
+      status: true,
+      createdAt: true,
+    },
   });
 
   res.status(201).json({
-    message: 'Onboarding request submitted! Our Super Admin will contact you at your email address shortly.',
+    message: 'Request submitted! Once Super Admin approves your society, you can sign in using your email and the password you just set.',
     request: created,
   });
 }));
@@ -684,13 +729,34 @@ app.post('/api/auth/login', loginLimiter, asyncHandler(async (req, res) => {
     password: z.string().min(1),
   });
   const { email, password } = schema.parse(req.body);
+  const cleanEmail = email.toLowerCase().trim();
 
   const user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase().trim() },
+    where: { email: cleanEmail },
     include: { association: true, flat: true },
   });
 
-  if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user) {
+    if (prisma.societyRequest) {
+      const pendingReq = await prisma.societyRequest.findFirst({
+        where: { requesterEmail: cleanEmail },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (pendingReq && pendingReq.passwordHash && (await bcrypt.compare(password, pendingReq.passwordHash))) {
+        if (pendingReq.status === 'REJECTED') {
+          return res.status(403).json({
+            error: `Your onboarding request for "${pendingReq.societyName}" was not approved.${pendingReq.adminNotes ? ' Note: ' + pendingReq.adminNotes : ''}`,
+          });
+        }
+        return res.status(403).json({
+          error: `Your society "${pendingReq.societyName}" is currently ${pendingReq.status}. Please wait for Super Admin approval before signing in.`,
+        });
+      }
+    }
+    return res.status(401).json({ error: 'Invalid email or password' });
+  }
+
+  if (!user.isActive || !(await bcrypt.compare(password, user.passwordHash))) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
   if (user.association && !user.association.isActive) {
@@ -826,7 +892,7 @@ app.patch('/api/users/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHan
 // ==========================
 app.post('/api/feedback', authenticate, asyncHandler(async (req, res) => {
   if (!prisma.feedback) {
-    return res.status(503).json({ error: 'Feedback module is initializing. Please add model Feedback to prisma/schema.prisma.' });
+    return res.status(503).json({ error: 'Feedback module is initializing.' });
   }
   const schema = z.object({
     category: z.enum(['SUGGESTION', 'FEATURE_REQUEST', 'BUG_REPORT', 'UI_UX']).default('SUGGESTION'),
@@ -1778,7 +1844,7 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
   const activeSocieties = realSocieties.filter((a) => a.isActive).length;
   const monthlyMrr = realSocieties.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
   const newFeedbackCount = prisma.feedback ? await prisma.feedback.count({ where: { status: 'NEW' } }) : 0;
-  const pendingRequestsCount = prisma.societyRequest ? await prisma.societyRequest.count({ where: { status: 'PENDING' } }) : 0;
+  const pendingRequestsCount = prisma.societyRequest ? await prisma.societyRequest.count({ where: { status: { in: ['PENDING', 'CONTACTED'] } } }) : 0;
 
   res.json({
     totalSocieties: realSocieties.length,
@@ -1787,6 +1853,7 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
     monthlyMrr,
     newFeedbackCount,
     pendingRequestsCount,
+    smtpConfigured: isSmtpConfigured(),
     hasDemoSociety: enrichedSocieties.some((a) => a.isDemo),
     societies: enrichedSocieties,
   });
@@ -1811,8 +1878,161 @@ app.post('/api/superadmin/seed-demo', authenticate, allowRoles('SUPER_ADMIN'), a
 
 app.get('/api/superadmin/society-requests', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   if (!prisma.societyRequest) return res.json([]);
-  const list = await prisma.societyRequest.findMany({ orderBy: { createdAt: 'desc' } });
-  res.json(list);
+  const list = await prisma.societyRequest.findMany({
+    select: {
+      id: true,
+      societyName: true,
+      shortCode: true,
+      address: true,
+      totalFlats: true,
+      requesterName: true,
+      requesterEmail: true,
+      requesterPhone: true,
+      upiId: true,
+      notes: true,
+      status: true,
+      adminNotes: true,
+      createdAssociationId: true,
+      passwordHash: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(list.map(({ passwordHash, ...rest }) => ({ ...rest, hasSelfPassword: Boolean(passwordHash) })));
+}));
+
+app.post('/api/superadmin/society-requests/:id/email', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    subject: z.string().trim().min(2).max(200),
+    message: z.string().trim().min(5).max(3000),
+    adminNotes: z.string().max(1000).optional().nullable(),
+  });
+  const d = schema.parse(req.body);
+  const reqRecord = await prisma.societyRequest.findUnique({ where: { id: req.params.id } });
+  if (!reqRecord) return res.status(404).json({ error: 'Onboarding request not found' });
+
+  const mailResult = await sendEmailSafe({
+    to: reqRecord.requesterEmail,
+    subject: d.subject,
+    text: d.message,
+  });
+
+  if (mailResult.sent) {
+    await prisma.societyRequest.update({
+      where: { id: reqRecord.id },
+      data: {
+        status: reqRecord.status === 'PENDING' ? 'CONTACTED' : reqRecord.status,
+        adminNotes: d.adminNotes || `Official email sent: ${d.subject}`,
+      },
+    });
+  }
+
+  res.json(mailResult);
+}));
+
+app.post('/api/superadmin/society-requests/:id/approve', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    name: z.string().trim().min(2).optional(),
+    shortCode: z.string().trim().min(2).max(4).optional(),
+    address: z.string().trim().min(3).optional(),
+    upiId: z.string().trim().optional().nullable().or(z.literal('')),
+    ratePerSqFt: z.coerce.number().positive().default(3.0),
+    subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).default('PRO'),
+    monthlySaasFee: z.coerce.number().min(0).default(2500),
+    fallbackPassword: z.string().min(6).optional().or(z.literal('')),
+    portalUrl: z.string().optional().nullable(),
+  });
+  const d = schema.parse(req.body || {});
+
+  const reqRecord = await prisma.societyRequest.findUnique({ where: { id: req.params.id } });
+  if (!reqRecord) return res.status(404).json({ error: 'Onboarding request not found' });
+  if (reqRecord.status === 'APPROVED') return res.status(400).json({ error: 'This request is already approved' });
+
+  const existingUser = await prisma.user.findUnique({ where: { email: reqRecord.requesterEmail } });
+  if (existingUser) {
+    return res.status(409).json({ error: `A user account with email ${reqRecord.requesterEmail} already exists.` });
+  }
+
+  let finalHash = reqRecord.passwordHash;
+  let usedSelfPassword = true;
+  let generatedPlainPwd = null;
+
+  if (!finalHash) {
+    usedSelfPassword = false;
+    generatedPlainPwd = d.fallbackPassword && d.fallbackPassword.length >= 6
+      ? d.fallbackPassword
+      : `Welcome@${Math.floor(1000 + Math.random() * 9000)}`;
+    finalHash = await bcrypt.hash(generatedPlainPwd, 12);
+  }
+
+  const finalSocName = (d.name || reqRecord.societyName).trim();
+  const finalShortCode = (d.shortCode || reqRecord.shortCode || finalSocName.slice(0, 2)).toUpperCase();
+  const finalAddress = (d.address || reqRecord.address).trim();
+  const finalUpi = d.upiId !== undefined ? (d.upiId ? d.upiId.trim() : null) : reqRecord.upiId;
+
+  const assoc = await prisma.$transaction(async (tx) => {
+    const createdAssoc = await tx.association.create({
+      data: {
+        name: finalSocName,
+        shortCode: finalShortCode,
+        address: finalAddress,
+        upiId: finalUpi,
+        ratePerSqFt: d.ratePerSqFt,
+        subscriptionPlan: d.subscriptionPlan,
+        monthlySaasFee: d.monthlySaasFee,
+        users: {
+          create: {
+            name: reqRecord.requesterName,
+            email: reqRecord.requesterEmail,
+            phone: reqRecord.requesterPhone,
+            passwordHash: finalHash,
+            role: 'ADMIN',
+            mustChangePassword: !usedSelfPassword,
+          },
+        },
+      },
+    });
+
+    await tx.societyRequest.update({
+      where: { id: reqRecord.id },
+      data: {
+        status: 'APPROVED',
+        createdAssociationId: createdAssoc.id,
+        adminNotes: `Approved (${d.subscriptionPlan} - Rs.${d.monthlySaasFee}/mo)`,
+      },
+    });
+
+    return createdAssoc;
+  });
+
+  await logAudit(req, {
+    action: 'APPROVE_ONBOARD_SOCIETY',
+    entityType: 'Association',
+    entityId: assoc.id,
+    details: `Approved ${assoc.name} (${reqRecord.requesterEmail})`,
+    associationId: assoc.id,
+  });
+
+  const loginLink = d.portalUrl || '';
+  const emailBody = usedSelfPassword
+    ? `Hello ${reqRecord.requesterName},\n\nGreat news! Your society "${assoc.name}" has been approved and activated on NivasDesk.\n\n${loginLink ? `Portal Link: ${loginLink}\n` : ''}Login Email: ${reqRecord.requesterEmail}\nPassword: Use the password you set during registration.\n\nAfter logging in, you can add your Society UPI ID and manage flats/billing anytime from Society Settings.\n\nBest regards,\nNivasDesk Team`
+    : `Hello ${reqRecord.requesterName},\n\nGreat news! Your society "${assoc.name}" has been approved and activated on NivasDesk.\n\n${loginLink ? `Portal Link: ${loginLink}\n` : ''}Login Email: ${reqRecord.requesterEmail}\nTemporary Password: ${generatedPlainPwd}\n\nPlease sign in and change your password.\n\nBest regards,\nNivasDesk Team`;
+
+  const mailResult = await sendEmailSafe({
+    to: reqRecord.requesterEmail,
+    subject: `Approved: ${assoc.name} is now live on NivasDesk!`,
+    text: emailBody,
+  });
+
+  res.status(201).json({
+    association: assoc,
+    adminEmail: reqRecord.requesterEmail,
+    requesterName: reqRecord.requesterName,
+    usedSelfPassword,
+    temporaryPassword: generatedPlainPwd,
+    emailSent: mailResult.sent,
+    smtpConfigured: mailResult.smtpConfigured,
+  });
 }));
 
 app.patch('/api/superadmin/society-requests/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
@@ -1828,57 +2048,6 @@ app.patch('/api/superadmin/society-requests/:id', authenticate, allowRoles('SUPE
 app.delete('/api/superadmin/society-requests/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   await prisma.societyRequest.delete({ where: { id: req.params.id } });
   res.json({ deleted: true });
-}));
-
-app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
-  const schema = z.object({
-    name: z.string().min(2),
-    shortCode: z.string().min(2).max(4).optional(),
-    address: z.string().min(3),
-    upiId: z.string().trim().optional().nullable().or(z.literal('')),
-    ratePerSqFt: z.coerce.number().positive().default(3.0),
-    subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).default('PRO'),
-    monthlySaasFee: z.coerce.number().min(0).default(2500),
-    adminName: z.string().min(2),
-    adminEmail: z.string().email(),
-    adminPhone: z.string().min(8),
-    adminPassword: z.string().min(6),
-    requestId: z.string().optional().nullable().or(z.literal('')),
-  });
-  const d = schema.parse(req.body);
-  const hash = await bcrypt.hash(d.adminPassword, 12);
-
-  const assoc = await prisma.association.create({
-    data: {
-      name: d.name.trim(),
-      shortCode: (d.shortCode || d.name.slice(0, 2)).toUpperCase(),
-      address: d.address.trim(),
-      upiId: d.upiId ? d.upiId.trim() : null,
-      ratePerSqFt: d.ratePerSqFt,
-      subscriptionPlan: d.subscriptionPlan,
-      monthlySaasFee: d.monthlySaasFee,
-      users: {
-        create: {
-          name: d.adminName.trim(),
-          email: d.adminEmail.toLowerCase().trim(),
-          phone: d.adminPhone.trim(),
-          passwordHash: hash,
-          role: 'ADMIN',
-          mustChangePassword: true,
-        },
-      },
-    },
-  });
-
-  if (d.requestId && prisma.societyRequest) {
-    await prisma.societyRequest.update({
-      where: { id: d.requestId },
-      data: { status: 'APPROVED', createdAssociationId: assoc.id },
-    }).catch(() => {});
-  }
-
-  await logAudit(req, { action: 'ONBOARD_SOCIETY', entityType: 'Association', entityId: assoc.id, details: assoc.name, associationId: assoc.id });
-  res.status(201).json(assoc);
 }));
 
 app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
