@@ -159,7 +159,7 @@
           </span>
         </div>
         <div class="flex gap-2">
-          <button onclick="openRequestSocietyModal()" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition">🏢 Request For Your Society</button>
+          <button onclick="openRequestSocietyModal()" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition">🏢 Register Your Society</button>
           <button onclick="logout()" class="bg-slate-900/40 hover:bg-slate-900/60 px-3 py-1.5 rounded-xl text-xs font-semibold">Exit Demo</button>
         </div>
       </div>
@@ -209,11 +209,10 @@
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">NivasDesk Control Center</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage onboarding requests, societies, users & feedback (KPIs exclude Demo)</p>
+            <p class="text-xs text-slate-500 mt-0.5">Approve onboarding requests, manage societies, users & feedback (KPIs exclude Demo)</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="seedDemoBtn" onclick="seedDemoSociety()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Create Demo Society</button>
-            <button onclick="openNewSocietyModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Onboard New Society</button>
           </div>
         </div>
 
@@ -560,7 +559,7 @@
       <div>
         <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">Society Onboarding Request</span>
         <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">Register Your Apartment / Society</h3>
-        <p class="text-xs text-slate-500">Fill the mandatory details below. Super Admin will contact you at your email to activate your society.</p>
+        <p class="text-xs text-slate-500">Fill the mandatory details and set your password. Once Super Admin approves, you can sign in right away.</p>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div class="col-span-2">
@@ -587,14 +586,14 @@
         </div>
       </div>
       <hr class="my-1" />
-      <p class="text-[11px] font-bold uppercase text-slate-400">Society Admin / Contact Person *</p>
+      <p class="text-[11px] font-bold uppercase text-slate-400">Society Admin Login Setup *</p>
       <div>
         <label class="text-[11px] font-semibold text-slate-500">Your Full Name *</label>
         <input name="requesterName" required minlength="2" placeholder="Secretary / President / Admin Name" class="w-full border rounded-xl p-2 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="text-[11px] font-semibold text-slate-500">Email Address *</label>
+          <label class="text-[11px] font-semibold text-slate-500">Email Address (Login ID) *</label>
           <input name="requesterEmail" type="email" required placeholder="admin@society.in" class="w-full border rounded-xl p-2 text-sm" />
         </div>
         <div>
@@ -603,14 +602,72 @@
         </div>
       </div>
       <div>
+        <label class="text-[11px] font-semibold text-slate-500">Set Your Login Password *</label>
+        <input name="password" type="password" required minlength="6" placeholder="Min 6 characters (used after approval)" class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div>
         <label class="text-[11px] font-semibold text-slate-500">Additional Notes (Optional)</label>
         <textarea name="notes" rows="2" placeholder="Any specific requirement or preferred plan..." class="w-full border rounded-xl p-2 text-sm"></textarea>
       </div>
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="toggleModal('requestSocietyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
-        <button id="reqSocSubmitBtn" type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-semibold">Send Request</button>
+        <button id="reqSocSubmitBtn" type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-semibold">Submit Request</button>
       </div>
     </form>
+  </div>
+
+  <!-- APPROVE SOCIETY REQUEST MODAL (SUPER ADMIN) -->
+  <div id="approveSocietyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitApproveRequest(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div>
+        <span class="text-xs font-bold uppercase bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">Approve & Onboard</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-1.5">Activate Society</h3>
+        <p id="appSocAdminInfo" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <input type="hidden" id="appReqId" />
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2"><label class="text-xs text-slate-500">Society Name *</label><input id="appSocName" required class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Code *</label><input id="appSocCode" maxlength="4" required class="w-full border rounded-xl p-2 text-sm uppercase" /></div>
+      </div>
+      <div><label class="text-xs text-slate-500">Address *</label><input id="appSocAddress" required class="w-full border rounded-xl p-2 text-sm" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">UPI ID (Optional)</label><input id="appSocUpi" placeholder="Optional" class="w-full border rounded-xl p-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Default Rate / SqFt (₹)</label><input id="appSocRate" type="number" step="0.5" value="3.0" class="w-full border rounded-xl p-2 text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">SaaS Plan</label><select id="appSocPlan" class="w-full border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select></div>
+        <div><label class="text-xs text-slate-500">Monthly Fee (₹)</label><input id="appSocFee" type="number" value="2500" class="w-full border rounded-xl p-2 text-sm" /></div>
+      </div>
+      <div id="appSocSelfPwdBadge" class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 p-2.5 rounded-xl">
+        ✓ Admin already set their own encrypted password during registration.
+      </div>
+      <div id="appSocFallbackPwdWrap" class="hidden">
+        <label class="text-xs text-slate-500">Temporary Password (if user didn't set one)</label>
+        <input id="appSocFallbackPwd" type="text" minlength="6" class="w-full border rounded-xl p-2 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="toggleModal('approveSocietyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
+        <button id="appSocSubmitBtn" type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-sm font-semibold">Approve & Activate</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- APPROVAL RESULT MODAL (SUPER ADMIN) -->
+  <div id="approvedResultModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div>
+        <span class="text-xs font-bold uppercase bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Society Activated</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Society Onboarded Successfully!</h3>
+        <p id="approvedEmailStatus" class="text-xs text-slate-600 mt-1"></p>
+      </div>
+      <pre id="approvedNoticeText" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono whitespace-pre-wrap text-slate-800"></pre>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="copyApprovedNotice()" class="bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-xs font-semibold">📋 Copy</button>
+        <button type="button" onclick="mailtoApprovedNotice()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-xs font-semibold">✉ Email App</button>
+        <button type="button" onclick="gmailApprovedNotice()" class="bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-semibold">📬 Gmail Web</button>
+      </div>
+      <button type="button" onclick="toggleModal('approvedResultModal', false)" class="w-full border py-2 rounded-xl text-sm">Done</button>
+    </div>
   </div>
 
   <!-- CONTACT REQUESTER VIA EMAIL MODAL (SUPER ADMIN) -->
@@ -630,7 +687,8 @@
         <label class="text-xs text-slate-500">Email Message</label>
         <textarea id="contactReqBody" rows="5" required class="w-full border rounded-xl p-2 text-sm"></textarea>
       </div>
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button id="sendSmtpBtn" type="button" onclick="sendSmtpEmail()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-2 rounded-xl text-xs">📤 Send Direct</button>
         <button type="button" onclick="openMailto()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2 px-2 rounded-xl text-xs">✉ Email App</button>
         <button type="button" onclick="openGmailCompose()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold py-2 px-2 rounded-xl text-xs">📬 Gmail Web</button>
         <button type="button" onclick="copyContactDetails()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-2 rounded-xl text-xs">📋 Copy Text</button>
@@ -641,25 +699,9 @@
       </div>
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="toggleModal('contactRequestModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Close</button>
-        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-sm font-semibold">Mark as Contacted</button>
+        <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-semibold">Mark as Contacted</button>
       </div>
     </form>
-  </div>
-
-  <!-- SOCIETY CREATED CREDENTIALS MODAL (SUPER ADMIN) -->
-  <div id="createdCredsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-      <div>
-        <span class="text-xs font-bold uppercase bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Society Activated</span>
-        <h3 class="text-lg font-bold text-slate-900 mt-2">Send Login Credentials to Admin</h3>
-      </div>
-      <pre id="createdCredsText" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono whitespace-pre-wrap text-slate-800"></pre>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="copyCreatedCreds()" class="bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-xs font-semibold">📋 Copy Details</button>
-        <button type="button" onclick="emailCreatedCreds()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-xs font-semibold">📧 Email to Admin</button>
-      </div>
-      <button type="button" onclick="toggleModal('createdCredsModal', false)" class="w-full border py-2 rounded-xl text-sm">Done</button>
-    </div>
   </div>
 
   <!-- EDIT SOCIETY MODAL (SUPER ADMIN) -->
@@ -920,34 +962,6 @@
     </form>
   </div>
 
-  <!-- ONBOARD SOCIETY MODAL (SUPER ADMIN — UPI OPTIONAL) -->
-  <div id="societyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <form onsubmit="submitSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
-      <h3 class="text-lg font-bold">Onboard New Apartment Society</h3>
-      <input type="hidden" id="socReqId" name="requestId" />
-      <input id="socName" name="name" placeholder="Society Name *" required class="w-full border rounded-xl p-2 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="socCode" name="shortCode" placeholder="Logo Code (EH) *" maxlength="4" required class="border rounded-xl p-2 text-sm uppercase" />
-        <input id="socRate" name="ratePerSqFt" type="number" step="0.5" value="3.0" class="border rounded-xl p-2 text-sm" />
-      </div>
-      <input id="socAddress" name="address" placeholder="Full Address *" required class="w-full border rounded-xl p-2 text-sm" />
-      <input id="socUpi" name="upiId" placeholder="Society UPI ID (Optional — can add later)" class="w-full border rounded-xl p-2 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <select id="socPlan" name="subscriptionPlan" class="border rounded-xl p-2 text-sm"><option value="FREE">FREE</option><option value="PRO" selected>PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select>
-        <input id="socFee" name="monthlySaasFee" type="number" value="2500" class="border rounded-xl p-2 text-sm" />
-      </div>
-      <hr />
-      <p class="text-xs font-semibold text-slate-500 uppercase">Initial Society Admin Login</p>
-      <input id="socAdminName" name="adminName" placeholder="Admin Name *" required class="w-full border rounded-xl p-2 text-sm" />
-      <input id="socAdminEmail" name="adminEmail" type="email" placeholder="Admin Email *" required class="w-full border rounded-xl p-2 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="socAdminPhone" name="adminPhone" placeholder="Phone *" required class="border rounded-xl p-2 text-sm" />
-        <input id="socAdminPassword" name="adminPassword" placeholder="Temp Password *" required minlength="6" class="border rounded-xl p-2 text-sm" />
-      </div>
-      <div class="flex gap-2 pt-2"><button type="button" onclick="toggleModal('societyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button><button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Create Society</button></div>
-    </form>
-  </div>
-
   <!-- POLL, DOC, FLAT, EXPENSE, COMPLAINT, VISITOR, NOTICE MODALS -->
   <div id="pollModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <form onsubmit="submitPoll(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
@@ -1059,7 +1073,8 @@
     let superUsersList = [];
     let superUserCache = {};
     let superFeedbackCache = {};
-    let lastCreatedCreds = null;
+    let smtpEnabled = false;
+    let lastApprovedNotice = null;
     let chartInstance = null;
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1142,12 +1157,12 @@
         toggleModal('requestSocietyModal', false);
         e.target.reset();
         document.getElementById('reqSocCode').dataset.touched = '';
-        showToast(data.message || 'Request submitted! Super Admin will contact your email.');
+        showToast(data.message || 'Request submitted! You can login with your chosen password once approved.');
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Send Request';
+        btn.textContent = 'Submit Request';
       }
     }
 
@@ -1586,6 +1601,7 @@
           api('/api/superadmin/feedback').catch(() => []),
         ]);
         superUsersList = users;
+        smtpEnabled = Boolean(d.smtpConfigured);
 
         const seedBtn = document.getElementById('seedDemoBtn');
         if (seedBtn) {
@@ -1638,7 +1654,7 @@
               <button onclick="openDeleteSocietyModal('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Delete</button>
             </td>
           </tr>`;
-        }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No societies onboarded</td></tr>';
+        }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No societies onboarded yet. Approve a request above to onboard a society.</td></tr>';
 
         renderSuperUsers();
         renderSuperFeedback(feedbacks);
@@ -1646,7 +1662,7 @@
     }
 
     function renderSocietyRequests(list) {
-      const pendingCount = list.filter(r => r.status === 'PENDING').length;
+      const pendingCount = list.filter(r => ['PENDING', 'CONTACTED'].includes(r.status)).length;
       document.getElementById('superReqCount').textContent = `${pendingCount} Pending`;
       superRequestCache = {};
 
@@ -1665,6 +1681,7 @@
             <span class="font-semibold text-slate-800">${esc(r.requesterName)}</span><br>
             <a href="mailto:${esc(r.requesterEmail)}" class="text-xs text-indigo-600 hover:underline font-medium">${esc(r.requesterEmail)}</a><br>
             <span class="text-xs text-slate-500">📞 ${esc(r.requesterPhone)}</span>
+            ${r.hasSelfPassword ? '<br><span class="text-[10px] font-semibold text-emerald-700">✓ Password set by user</span>' : ''}
           </td>
           <td class="p-3.5 align-top text-xs">
             <p><span class="text-slate-400">UPI:</span> ${r.upiId ? `<span class="font-mono">${esc(r.upiId)}</span>` : '<span class="text-slate-400">Not provided</span>'}</p>
@@ -1678,15 +1695,111 @@
           <td class="p-3.5 align-top space-y-1 whitespace-nowrap">
             <div class="flex flex-wrap gap-1">
               <button onclick="openContactRequestModal('${r.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">📧 Email</button>
-              ${r.status !== 'APPROVED' ? `<button onclick="approveRequestIntoModal('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">✅ Create Society</button>` : ''}
+              ${r.status !== 'APPROVED' ? `<button onclick="openApproveRequestModal('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">✅ Approve</button>` : ''}
             </div>
             <div class="flex flex-wrap gap-1">
-              ${r.status === 'PENDING' || r.status === 'CONTACTED' ? `<button onclick="rejectSocietyRequest('${r.id}')" class="border border-slate-200 hover:bg-slate-100 px-2 py-0.5 rounded text-[11px]">Reject</button>` : ''}
+              ${['PENDING', 'CONTACTED'].includes(r.status) ? `<button onclick="rejectSocietyRequest('${r.id}')" class="border border-slate-200 hover:bg-slate-100 px-2 py-0.5 rounded text-[11px]">Reject</button>` : ''}
               <button onclick="deleteSocietyRequest('${r.id}')" class="border border-rose-200 text-rose-600 hover:bg-rose-50 px-2 py-0.5 rounded text-[11px]">Delete</button>
             </div>
           </td>
         </tr>`;
       }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400 text-xs">No onboarding requests yet</td></tr>';
+    }
+
+    function openApproveRequestModal(id) {
+      const r = superRequestCache[id];
+      if (!r) return;
+      document.getElementById('appReqId').value = r.id;
+      document.getElementById('appSocAdminInfo').textContent = `Admin: ${r.requesterName} (${r.requesterEmail})`;
+      document.getElementById('appSocName').value = r.societyName;
+      document.getElementById('appSocCode').value = r.shortCode;
+      document.getElementById('appSocAddress').value = r.address;
+      document.getElementById('appSocUpi').value = r.upiId || '';
+      document.getElementById('appSocRate').value = '3.0';
+      document.getElementById('appSocPlan').value = 'PRO';
+      document.getElementById('appSocFee').value = '2500';
+
+      const selfBadge = document.getElementById('appSocSelfPwdBadge');
+      const fallbackWrap = document.getElementById('appSocFallbackPwdWrap');
+      const fallbackInput = document.getElementById('appSocFallbackPwd');
+      if (r.hasSelfPassword) {
+        selfBadge.classList.remove('hidden');
+        fallbackWrap.classList.add('hidden');
+        fallbackInput.required = false;
+        fallbackInput.value = '';
+      } else {
+        selfBadge.classList.add('hidden');
+        fallbackWrap.classList.remove('hidden');
+        fallbackInput.required = true;
+        fallbackInput.value = `Welcome@${Math.floor(1000 + Math.random() * 9000)}`;
+      }
+      toggleModal('approveSocietyModal', true);
+    }
+
+    async function submitApproveRequest(e) {
+      e.preventDefault();
+      const id = document.getElementById('appReqId').value;
+      const btn = document.getElementById('appSocSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Activating...';
+      try {
+        const res = await api(`/api/superadmin/society-requests/${id}/approve`, {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('appSocName').value,
+            shortCode: document.getElementById('appSocCode').value,
+            address: document.getElementById('appSocAddress').value,
+            upiId: document.getElementById('appSocUpi').value,
+            ratePerSqFt: document.getElementById('appSocRate').value,
+            subscriptionPlan: document.getElementById('appSocPlan').value,
+            monthlySaasFee: document.getElementById('appSocFee').value,
+            fallbackPassword: document.getElementById('appSocFallbackPwd').value,
+            portalUrl: window.location.origin,
+          }),
+        });
+        toggleModal('approveSocietyModal', false);
+        loadSuperAdmin();
+        showToast('Society approved & activated!');
+
+        const noticeBody = res.usedSelfPassword
+          ? `Hello ${res.requesterName},\n\nYour society "${res.association.name}" is now APPROVED & live on NivasDesk!\n\nPortal URL: ${window.location.origin}\nLogin Email: ${res.adminEmail}\nPassword: Use the password you set during registration.\n\nYou can add your Society UPI ID and manage flats anytime from Settings.`
+          : `Hello ${res.requesterName},\n\nYour society "${res.association.name}" is now APPROVED & live on NivasDesk!\n\nPortal URL: ${window.location.origin}\nLogin Email: ${res.adminEmail}\nTemporary Password: ${res.temporaryPassword}\n\nPlease login and update your password.`;
+
+        lastApprovedNotice = {
+          email: res.adminEmail,
+          societyName: res.association.name,
+          text: noticeBody,
+        };
+        document.getElementById('approvedEmailStatus').textContent = res.emailSent
+          ? `✓ Official approval email sent automatically to ${res.adminEmail}!`
+          : 'You can send a quick approval confirmation email using the buttons below (zero personal phone exposure):';
+        document.getElementById('approvedNoticeText').textContent = noticeBody;
+        toggleModal('approvedResultModal', true);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Approve & Activate';
+      }
+    }
+
+    async function copyApprovedNotice() {
+      if (!lastApprovedNotice) return;
+      try { await navigator.clipboard.writeText(lastApprovedNotice.text); showToast('Copied to clipboard!'); }
+      catch { showToast('Copy failed', 'error'); }
+    }
+    function mailtoApprovedNotice() {
+      if (!lastApprovedNotice) return;
+      const sub = encodeURIComponent(`Approved: ${lastApprovedNotice.societyName} is live on NivasDesk!`);
+      const body = encodeURIComponent(lastApprovedNotice.text);
+      window.location.href = `mailto:${lastApprovedNotice.email}?subject=${sub}&body=${body}`;
+    }
+    function gmailApprovedNotice() {
+      if (!lastApprovedNotice) return;
+      const to = encodeURIComponent(lastApprovedNotice.email);
+      const sub = encodeURIComponent(`Approved: ${lastApprovedNotice.societyName} is live on NivasDesk!`);
+      const body = encodeURIComponent(lastApprovedNotice.text);
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${sub}&body=${body}`, '_blank');
     }
 
     function openContactRequestModal(id) {
@@ -1696,9 +1809,31 @@
       document.getElementById('contactReqEmail').value = r.requesterEmail;
       document.getElementById('contactReqSubject').value = `Regarding your NivasDesk Onboarding Request for ${r.societyName}`;
       document.getElementById('contactReqBody').value =
-        `Hello ${r.requesterName},\n\nThank you for requesting NivasDesk for ${r.societyName} (${r.totalFlats} flats).\n\nWe would be happy to activate your society portal and walk you through a quick setup. Please let us know a convenient time to connect.\n\nBest regards,\nNivasDesk Onboarding Team`;
+        `Hello ${r.requesterName},\n\nThank you for requesting NivasDesk for ${r.societyName} (${r.totalFlats} flats).\n\nWe are reviewing your onboarding request and will activate your portal shortly. Please reply to this email if you have any questions.\n\nBest regards,\nNivasDesk Team`;
       document.getElementById('contactReqNotes').value = r.adminNotes || '';
+      document.getElementById('sendSmtpBtn').classList.toggle('hidden', !smtpEnabled);
       toggleModal('contactRequestModal', true);
+    }
+
+    async function sendSmtpEmail() {
+      const id = document.getElementById('contactReqId').value;
+      try {
+        const res = await api(`/api/superadmin/society-requests/${id}/email`, {
+          method: 'POST',
+          body: JSON.stringify({
+            subject: document.getElementById('contactReqSubject').value,
+            message: document.getElementById('contactReqBody').value,
+            adminNotes: document.getElementById('contactReqNotes').value,
+          }),
+        });
+        if (res.sent) {
+          toggleModal('contactRequestModal', false);
+          showToast('Official email sent & request marked CONTACTED!');
+          loadSuperAdmin();
+        } else {
+          showToast(res.error || 'SMTP not configured — use Gmail Web or Email App button.', 'error');
+        }
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     function openMailto() {
@@ -1740,34 +1875,6 @@
         showToast('Request marked as CONTACTED');
         loadSuperAdmin();
       } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    function openNewSocietyModal() {
-      document.getElementById('socReqId').value = '';
-      document.getElementById('socName').value = '';
-      document.getElementById('socCode').value = '';
-      document.getElementById('socAddress').value = '';
-      document.getElementById('socUpi').value = '';
-      document.getElementById('socAdminName').value = '';
-      document.getElementById('socAdminEmail').value = '';
-      document.getElementById('socAdminPhone').value = '';
-      document.getElementById('socAdminPassword').value = '';
-      toggleModal('societyModal', true);
-    }
-
-    function approveRequestIntoModal(id) {
-      const r = superRequestCache[id];
-      if (!r) return;
-      document.getElementById('socReqId').value = r.id;
-      document.getElementById('socName').value = r.societyName;
-      document.getElementById('socCode').value = r.shortCode;
-      document.getElementById('socAddress').value = r.address;
-      document.getElementById('socUpi').value = r.upiId || '';
-      document.getElementById('socAdminName').value = r.requesterName;
-      document.getElementById('socAdminEmail').value = r.requesterEmail;
-      document.getElementById('socAdminPhone').value = r.requesterPhone;
-      document.getElementById('socAdminPassword').value = `Welcome@${Math.floor(1000 + Math.random() * 9000)}`;
-      toggleModal('societyModal', true);
     }
 
     async function rejectSocietyRequest(id) {
@@ -2041,41 +2148,6 @@
         showToast(`User "${u.email}" deleted`);
         loadSuperAdmin();
       } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function submitSociety(e) {
-      e.preventDefault();
-      try {
-        const fd = Object.fromEntries(new FormData(e.target));
-        await api('/api/superadmin/societies', { method: 'POST', body: JSON.stringify(fd) });
-        toggleModal('societyModal', false);
-        e.target.reset();
-        loadSuperAdmin();
-        showToast('New society onboarded!');
-
-        lastCreatedCreds = {
-          email: fd.adminEmail,
-          societyName: fd.name,
-          text: `Society: ${fd.name}\nPortal URL: ${window.location.origin}\nAdmin Email: ${fd.adminEmail}\nTemporary Password: ${fd.adminPassword}\n\nNote: Please login and change your password, then add your Society UPI ID & settings anytime from Society Settings.`,
-        };
-        document.getElementById('createdCredsText').textContent = lastCreatedCreds.text;
-        toggleModal('createdCredsModal', true);
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function copyCreatedCreds() {
-      if (!lastCreatedCreds) return;
-      try {
-        await navigator.clipboard.writeText(lastCreatedCreds.text);
-        showToast('Credentials copied!');
-      } catch { showToast('Copy failed', 'error'); }
-    }
-
-    function emailCreatedCreds() {
-      if (!lastCreatedCreds) return;
-      const sub = encodeURIComponent(`Welcome to NivasDesk — ${lastCreatedCreds.societyName} Portal Login`);
-      const body = encodeURIComponent(`Hello,\n\nYour apartment society "${lastCreatedCreds.societyName}" is now live on NivasDesk!\n\n${lastCreatedCreds.text}\n\nRegards,\nNivasDesk Team`);
-      window.location.href = `mailto:${lastCreatedCreds.email}?subject=${sub}&body=${body}`;
     }
 
     async function toggleSocietyStatus(id, isActive) {
