@@ -188,10 +188,10 @@
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">NivasDesk Control Center</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage societies, users, demo environment & user feedback</p>
+            <p class="text-xs text-slate-500 mt-0.5">Manage societies, users, demo environment & user feedback (KPIs exclude Demo)</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="seedDemoSociety()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Create Demo Society</button>
+            <button id="seedDemoBtn" onclick="seedDemoSociety()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Create Demo Society</button>
             <button onclick="toggleModal('societyModal', true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition">+ Onboard New Society</button>
           </div>
         </div>
@@ -540,6 +540,26 @@
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="toggleModal('editSocietyModal', false)" class="flex-1 border py-2 rounded-xl text-sm">Cancel</button>
         <button type="submit" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm font-semibold">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- DELETE SOCIETY MODAL (SUPER ADMIN) -->
+  <div id="deleteSocietyModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <form onsubmit="submitDeleteSociety(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">Permanent Action</span>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">Delete Society?</h3>
+        <p id="delSocWarning" class="text-xs text-slate-600 mt-1"></p>
+      </div>
+      <input type="hidden" id="delSocId" />
+      <div id="delSocConfirmWrap" class="hidden space-y-1.5">
+        <label id="delSocConfirmLabel" class="block text-xs font-semibold text-slate-600"></label>
+        <input id="delSocConfirmInput" type="text" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm uppercase outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="toggleModal('deleteSocietyModal', false)" class="flex-1 border border-slate-200 py-2 rounded-xl text-sm font-medium">Cancel</button>
+        <button id="delSocSubmitBtn" type="submit" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-sm font-semibold">Delete Permanently</button>
       </div>
     </form>
   </div>
@@ -1337,10 +1357,23 @@
         ]);
         superUsersList = users;
 
+        const seedBtn = document.getElementById('seedDemoBtn');
+        if (seedBtn) {
+          if (d.hasDemoSociety) {
+            seedBtn.disabled = true;
+            seedBtn.textContent = '✓ Demo Society Exists';
+            seedBtn.className = 'bg-slate-200 text-slate-500 cursor-not-allowed px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold';
+          } else {
+            seedBtn.disabled = false;
+            seedBtn.textContent = '+ Create Demo Society';
+            seedBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition';
+          }
+        }
+
         const cards = [
-          { label: 'Total Societies', val: d.totalSocieties, color: 'text-indigo-600' },
+          { label: 'Real Societies', val: d.totalSocieties, color: 'text-indigo-600' },
           { label: 'Active Societies', val: d.activeSocieties, color: 'text-emerald-600' },
-          { label: 'Total Flats', val: d.totalFlats, color: 'text-slate-900' },
+          { label: 'Real Flats', val: d.totalFlats, color: 'text-slate-900' },
           { label: 'Monthly MRR', val: fmt(d.monthlyMrr), color: 'text-purple-700' },
           { label: 'New Feedback', val: d.newFeedbackCount || 0, color: 'text-amber-600' },
         ];
@@ -1350,16 +1383,25 @@
         document.getElementById('societiesTable').innerHTML = d.societies.map(s => {
           superSocietyCache[s.id] = s;
           return `
-          <tr class="hover:bg-slate-50/70 transition">
-            <td class="p-3.5 font-bold text-slate-900">${esc(s.name)} <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span><br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span></td>
+          <tr class="hover:bg-slate-50/70 transition ${s.isDemo ? 'bg-amber-50/30' : ''}">
+            <td class="p-3.5 font-bold text-slate-900">
+              ${esc(s.name)}
+              <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">${esc(s.shortCode)}</span>
+              ${s.isDemo ? '<span class="ml-1 text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">DEMO</span>' : ''}
+              <br><span class="text-xs font-normal text-slate-400">${esc(s.address)}</span>
+            </td>
             <td class="p-3.5 text-slate-600">${s._count.flats} Flats • ${s._count.users} Users</td>
-            <td class="p-3.5"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(s.subscriptionPlan)}</span> ${fmt(s.monthlySaasFee)}/mo</td>
+            <td class="p-3.5">
+              ${s.isDemo
+                ? '<span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">DEMO SANDBOX</span><br><span class="text-[11px] text-slate-400">Excluded from KPI & MRR</span>'
+                : `<span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(s.subscriptionPlan)}</span> ${fmt(s.monthlySaasFee)}/mo`}
+            </td>
             <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${s.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.isActive ? 'ACTIVE' : 'SUSPENDED'}</span></td>
             <td class="p-3.5 space-x-1 whitespace-nowrap">
               <button onclick="manageSociety('${s.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Manage</button>
               <button onclick="openEditSocietyModal('${s.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Edit</button>
               <button onclick="toggleSocietyStatus('${s.id}', ${!s.isActive})" class="border border-slate-200 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs">${s.isActive ? 'Suspend' : 'Activate'}</button>
-              <button onclick="deleteSociety('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Delete</button>
+              <button onclick="openDeleteSocietyModal('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Delete</button>
             </td>
           </tr>`;
         }).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No societies onboarded</td></tr>';
@@ -1370,11 +1412,16 @@
     }
 
     async function seedDemoSociety() {
+      const btn = document.getElementById('seedDemoBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Creating Demo...'; }
       try {
         const res = await api('/api/superadmin/seed-demo', { method: 'POST' });
         showToast(res.message);
         loadSuperAdmin();
-      } catch (err) { showToast(err.message, 'error'); }
+      } catch (err) {
+        showToast(err.message, 'error');
+        loadSuperAdmin();
+      }
     }
 
     function openEditSocietyModal(id) {
@@ -1425,6 +1472,59 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    function openDeleteSocietyModal(id) {
+      const s = superSocietyCache[id];
+      if (!s) return;
+      document.getElementById('delSocId').value = s.id;
+      document.getElementById('delSocWarning').textContent = s.isDemo
+        ? `This will permanently remove the demo society "${s.name}" and all its demo flats, bills, payments, and demo user accounts.`
+        : `WARNING: This will permanently delete "${s.name}" and ALL its flats, invoices, payments & users!`;
+
+      const wrap = document.getElementById('delSocConfirmWrap');
+      const input = document.getElementById('delSocConfirmInput');
+      if (s.isDemo) {
+        wrap.classList.add('hidden');
+        input.required = false;
+        input.value = '';
+      } else {
+        wrap.classList.remove('hidden');
+        document.getElementById('delSocConfirmLabel').textContent = `Type "${s.shortCode}" to confirm deletion:`;
+        input.required = true;
+        input.value = '';
+      }
+      toggleModal('deleteSocietyModal', true);
+    }
+
+    async function submitDeleteSociety(e) {
+      e.preventDefault();
+      const id = document.getElementById('delSocId').value;
+      const s = superSocietyCache[id];
+      if (!s) return;
+
+      if (!s.isDemo) {
+        const entered = document.getElementById('delSocConfirmInput').value.trim().toUpperCase();
+        if (entered !== s.shortCode.toUpperCase()) {
+          showToast(`Please type "${s.shortCode}" correctly to confirm.`, 'error');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('delSocSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      try {
+        await api(`/api/superadmin/societies/${id}`, { method: 'DELETE' });
+        toggleModal('deleteSocietyModal', false);
+        showToast(`Society "${s.name}" deleted permanently`);
+        loadSuperAdmin();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Delete Permanently';
+      }
+    }
+
     function renderSuperUsers() {
       const q = (document.getElementById('superUserSearch')?.value || '').toLowerCase().trim();
       const filtered = superUsersList.filter(u =>
@@ -1439,7 +1539,7 @@
         <tr class="hover:bg-slate-50/70 transition">
           <td class="p-3.5 font-medium">${esc(u.name)}<br><span class="text-xs text-slate-400">${esc(u.email)} • ${esc(u.phone)}</span></td>
           <td class="p-3.5"><span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${esc(u.role)}</span></td>
-          <td class="p-3.5">${u.association ? `${esc(u.association.name)} (${esc(u.association.shortCode)})` : '<span class="text-purple-600 font-semibold">Platform HQ</span>'}${u.flat ? ` <span class="text-xs text-slate-500">• ${esc(u.flat.flatNumber)}</span>` : ''}</td>
+          <td class="p-3.5">${u.association ? `${esc(u.association.name)} (${esc(u.association.shortCode)}) ${u.association.isDemo ? '<span class="ml-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">DEMO</span>' : ''}` : '<span class="text-purple-600 font-semibold">Platform HQ</span>'}${u.flat ? ` <span class="text-xs text-slate-500">• ${esc(u.flat.flatNumber)}</span>` : ''}</td>
           <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${u.isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
           <td class="p-3.5 space-x-1 whitespace-nowrap">
             ${canModify ? `
@@ -1547,21 +1647,6 @@
       try {
         await api(`/api/superadmin/feedback/${id}`, { method: 'DELETE' });
         showToast('Feedback deleted');
-        loadSuperAdmin();
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function deleteSociety(id) {
-      const s = superSocietyCache[id];
-      if (!s) return;
-      const confirmCode = prompt(`WARNING: This will permanently delete "${s.name}" and ALL its flats, invoices, payments & users!\n\nType "${s.shortCode}" to confirm deletion:`);
-      if (!confirmCode || confirmCode.trim().toUpperCase() !== s.shortCode.toUpperCase()) {
-        if (confirmCode !== null) showToast('Confirmation code did not match. Cancelled.', 'error');
-        return;
-      }
-      try {
-        await api(`/api/superadmin/societies/${id}`, { method: 'DELETE' });
-        showToast(`Society "${s.name}" deleted permanently`);
         loadSuperAdmin();
       } catch (err) { showToast(err.message, 'error'); }
     }
