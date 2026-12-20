@@ -12,7 +12,7 @@ model Association {
   name             String
   shortCode        String   @default("RWA")
   address          String
-  upiId            String
+  upiId            String?
   bankAccountName  String   @default("Association Bank A/c")
   billingMode      String   @default("PER_SQFT") // PER_SQFT | FIXED
   ratePerSqFt      Float    @default(3.0)
@@ -41,6 +41,24 @@ model Association {
   staff         Staff[]
   vendors       Vendor[]
   auditLogs     AuditLog[]
+}
+
+model SocietyRequest {
+  id                   String   @id @default(cuid())
+  societyName          String
+  shortCode            String
+  address              String
+  totalFlats           Int      @default(20)
+  requesterName        String
+  requesterEmail       String
+  requesterPhone       String
+  upiId                String?
+  notes                String?
+  status               String   @default("PENDING") // PENDING | CONTACTED | APPROVED | REJECTED
+  adminNotes           String?
+  createdAssociationId String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
 
 model User {
@@ -141,7 +159,7 @@ model Invoice {
 model PaymentClaim {
   id                String    @id @default(cuid())
   amount            Float
-  mode              String    @default("UPI") // UPI | NEFT | IMPS | CHEQUE
+  mode              String    @default("UPI") // UPI | NEFT | IMPS | CHEQUE | CASH
   utrNumber         String
   remarks           String?
   status            String    @default("PENDING") // PENDING | APPROVED | REJECTED
