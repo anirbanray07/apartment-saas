@@ -99,11 +99,51 @@ async function logAudit(req, { action, entityType, entityId = null, details = nu
   }
 }
 
+function isDemoAssociation(assoc) {
+  if (!assoc) return false;
+  return Boolean(assoc.isDemo) || assoc.name === 'Emerald Heights Residency' || assoc.upiId === 'emeraldheights@sbi';
+}
+
+let isSeedingDemo = false;
+
 // --- Showcase Demo Society Builder ---
 async function createShowcaseDemoSociety() {
-  const existingAdmin = await prisma.user.findUnique({ where: { email: 'demo.admin@emeraldheights.in' } });
-  if (existingAdmin) {
+  const existingDemoAssoc = await prisma.association.findFirst({
+    where: {
+      OR: [
+        { isDemo: true },
+        { name: 'Emerald Heights Residency' },
+        { upiId: 'emeraldheights@sbi' },
+      ],
+    },
+  });
+
+  if (existingDemoAssoc) {
+    if (!existingDemoAssoc.isDemo || existingDemoAssoc.monthlySaasFee !== 0) {
+      await prisma.association.update({
+        where: { id: existingDemoAssoc.id },
+        data: { isDemo: true, monthlySaasFee: 0 },
+      }).catch(() => {});
+    }
     return { alreadyExists: true, message: 'Showcase Demo Society already exists.' };
+  }
+
+  const existingDemoUser = await prisma.user.findFirst({
+    where: {
+      email: {
+        in: [
+          'demo.admin@emeraldheights.in',
+          'demo.treasurer@emeraldheights.in',
+          'demo.owner@emeraldheights.in',
+          'demo.tenant@emeraldheights.in',
+          'demo.gate@emeraldheights.in',
+        ],
+      },
+    },
+  });
+
+  if (existingDemoUser) {
+    return { alreadyExists: true, message: 'Demo users already exist. Delete existing demo society/users first.' };
   }
 
   const hash = await bcrypt.hash('Demo@2027', 12);
@@ -121,7 +161,8 @@ async function createShowcaseDemoSociety() {
       lateFeeAmount: 250,
       gstApplicable: true,
       subscriptionPlan: 'PRO',
-      monthlySaasFee: 2500,
+      monthlySaasFee: 0,
+      isDemo: true,
       isActive: true,
     },
   });
@@ -1590,20 +1631,44 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
     include: { _count: { select: { flats: true, users: true, invoices: true } } },
     orderBy: { createdAt: 'desc' },
   });
-  const totalFlats = societies.reduce((s, a) => s + a._count.flats, 0);
-  const activeSocieties = societies.filter((a) => a.isActive).length;
-  const monthlyMrr = societies.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
+
+  const enrichedSocieties = societies.map((a) => ({
+    ...a,
+    isDemo: isDemoAssociation(a),
+  }));
+
+  const realSocieties = enrichedSocieties.filter((a) => !a.isDemo);
+  const totalFlats = realSocieties.reduce((s, a) => s + a._count.flats, 0);
+  const activeSocieties = realSocieties.filter((a) => a.isActive).length;
+  const monthlyMrr = realSocieties.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
   const newFeedbackCount = prisma.feedback ? await prisma.feedback.count({ where: { status: 'NEW' } }) : 0;
-  res.json({ totalSocieties: societies.length, activeSocieties, totalFlats, monthlyMrr, newFeedbackCount, societies });
+
+  res.json({
+    totalSocieties: realSocieties.length,
+    activeSocieties,
+    totalFlats,
+    monthlyMrr,
+    newFeedbackCount,
+    hasDemoSociety: enrichedSocieties.some((a) => a.isDemo),
+    societies: enrichedSocieties,
+  });
 }));
 
 app.post('/api/superadmin/seed-demo', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
-  const result = await createShowcaseDemoSociety();
-  if (result.alreadyExists) {
-    return res.status(409).json({ error: 'Showcase Demo Society (Emerald Heights Residency) already exists.' });
+  if (isSeedingDemo) {
+    return res.status(409).json({ error: 'Demo society creation is already in progress.' });
   }
-  await logAudit(req, { action: 'SEED_DEMO_SOCIETY', entityType: 'Association', entityId: result.associationId, associationId: result.associationId });
-  res.status(201).json({ message: 'Complete Showcase Demo Society created successfully!', ...result });
+  isSeedingDemo = true;
+  try {
+    const result = await createShowcaseDemoSociety();
+    if (result.alreadyExists) {
+      return res.status(409).json({ error: result.message || 'Showcase Demo Society (Emerald Heights Residency) already exists.' });
+    }
+    await logAudit(req, { action: 'SEED_DEMO_SOCIETY', entityType: 'Association', entityId: result.associationId, associationId: result.associationId });
+    res.status(201).json({ message: 'Complete Showcase Demo Society created successfully!', ...result });
+  } finally {
+    isSeedingDemo = false;
+  }
 }));
 
 app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
@@ -1699,8 +1764,18 @@ app.delete('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMI
   const assoc = await prisma.association.findUnique({ where: { id: assocId } });
   if (!assoc) return res.status(404).json({ error: 'Society not found' });
 
+  const isDemo = isDemoAssociation(assoc);
+
   await prisma.$transaction(async (tx) => {
-    await tx.vote.deleteMany({ where: { poll: { associationId: assocId } } });
+    await tx.vote.deleteMany({
+      where: {
+        OR: [
+          { poll: { associationId: assocId } },
+          { user: { associationId: assocId } },
+          { flat: { associationId: assocId } },
+        ],
+      },
+    });
     await tx.pollOption.deleteMany({ where: { poll: { associationId: assocId } } });
     await tx.poll.deleteMany({ where: { associationId: assocId } });
 
@@ -1722,10 +1797,13 @@ app.delete('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMI
     await tx.staff.deleteMany({ where: { associationId: assocId } });
     await tx.vendor.deleteMany({ where: { associationId: assocId } });
     await tx.auditLog.deleteMany({ where: { associationId: assocId } });
+    if (tx.feedback && isDemo) {
+      await tx.feedback.deleteMany({ where: { associationId: assocId } });
+    }
     await tx.user.deleteMany({ where: { associationId: assocId } });
 
     await tx.association.delete({ where: { id: assocId } });
-  });
+  }, { maxWait: 10000, timeout: 30000 });
 
   await logAudit(req, {
     action: 'DELETE_SOCIETY',
@@ -1743,7 +1821,7 @@ app.get('/api/superadmin/users', authenticate, allowRoles('SUPER_ADMIN'), asyncH
     select: {
       id: true, name: true, email: true, phone: true, role: true,
       isActive: true, lastLoginAt: true, createdAt: true, associationId: true, flatId: true,
-      association: { select: { id: true, name: true, shortCode: true } },
+      association: { select: { id: true, name: true, shortCode: true, isDemo: true } },
       flat: { select: { flatNumber: true } },
     },
     orderBy: { createdAt: 'desc' },
