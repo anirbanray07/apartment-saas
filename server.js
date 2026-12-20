@@ -65,6 +65,22 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Try again after 15 minutes.' },
 });
 
+const demoLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many demo requests. Please try again in a few minutes.' },
+});
+
+const publicRequestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many society onboarding requests. Please try again later.' },
+});
+
 app.use('/api', apiLimiter);
 
 // --- Helpers ---
@@ -125,7 +141,7 @@ async function createShowcaseDemoSociety() {
         data: { isDemo: true, monthlySaasFee: 0 },
       }).catch(() => {});
     }
-    return { alreadyExists: true, message: 'Showcase Demo Society already exists.' };
+    return { alreadyExists: true, associationId: existingDemoAssoc.id, message: 'Showcase Demo Society already exists.' };
   }
 
   const existingDemoUser = await prisma.user.findFirst({
@@ -143,7 +159,7 @@ async function createShowcaseDemoSociety() {
   });
 
   if (existingDemoUser) {
-    return { alreadyExists: true, message: 'Demo users already exist. Delete existing demo society/users first.' };
+    return { alreadyExists: true, associationId: existingDemoUser.associationId, message: 'Demo users already exist. Delete existing demo society/users first.' };
   }
 
   const hash = await bcrypt.hash('Demo@2027', 12);
@@ -477,6 +493,110 @@ app.get('/health', asyncHandler(async (req, res) => {
   res.status(200).json({ status: 'ok', time: new Date().toISOString() });
 }));
 
+// ==========================
+// PUBLIC DEMO & SOCIETY REQUESTS
+// ==========================
+app.post('/api/public/demo-login', demoLoginLimiter, asyncHandler(async (req, res) => {
+  const { role } = z.object({
+    role: z.enum(['ADMIN', 'TREASURER', 'OWNER', 'TENANT', 'SECURITY']).default('ADMIN'),
+  }).parse(req.body || {});
+
+  const emailMap = {
+    ADMIN: 'demo.admin@emeraldheights.in',
+    TREASURER: 'demo.treasurer@emeraldheights.in',
+    OWNER: 'demo.owner@emeraldheights.in',
+    TENANT: 'demo.tenant@emeraldheights.in',
+    SECURITY: 'demo.gate@emeraldheights.in',
+  };
+
+  if (!isSeedingDemo) {
+    isSeedingDemo = true;
+    try {
+      await createShowcaseDemoSociety();
+    } finally {
+      isSeedingDemo = false;
+    }
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: emailMap[role] },
+    include: { association: true, flat: true },
+  });
+
+  if (!user || !user.isActive || !user.association?.isActive) {
+    return res.status(503).json({ error: 'Demo environment is temporarily unavailable. Please try again.' });
+  }
+
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+
+  const token = jwt.sign(
+    { id: user.id, name: user.name, role: user.role, associationId: user.associationId, flatId: user.flatId },
+    JWT_SECRET,
+    { expiresIn: '1d' }
+  );
+
+  res.json({
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      mustChangePassword: false,
+      flatNumber: user.flat?.flatNumber || null,
+      association: user.association,
+    },
+  });
+}));
+
+app.post('/api/public/society-requests', publicRequestLimiter, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    societyName: z.string().trim().min(2, 'Society name is required').max(120),
+    shortCode: z.string().trim().min(2, 'Short code (2-4 letters) is required').max(4),
+    address: z.string().trim().min(4, 'Society address is required').max(300),
+    totalFlats: z.coerce.number().int().min(1, 'Total flats must be at least 1').max(10000),
+    requesterName: z.string().trim().min(2, 'Your name is required').max(100),
+    requesterEmail: z.string().trim().email('Valid email address is required'),
+    requesterPhone: z.string().trim().min(8, 'Valid mobile number is required').max(20),
+    upiId: z.string().trim().max(100).optional().nullable().or(z.literal('')),
+    notes: z.string().trim().max(500).optional().nullable().or(z.literal('')),
+  });
+
+  const d = schema.parse(req.body);
+  const cleanEmail = d.requesterEmail.toLowerCase();
+
+  const existingPending = await prisma.societyRequest.findFirst({
+    where: {
+      requesterEmail: cleanEmail,
+      societyName: { equals: d.societyName, mode: 'insensitive' },
+      status: 'PENDING',
+    },
+  });
+  if (existingPending) {
+    return res.status(409).json({ error: 'A pending request for this society already exists. Our Super Admin will contact you soon.' });
+  }
+
+  const created = await prisma.societyRequest.create({
+    data: {
+      societyName: d.societyName,
+      shortCode: d.shortCode.toUpperCase(),
+      address: d.address,
+      totalFlats: d.totalFlats,
+      requesterName: d.requesterName,
+      requesterEmail: cleanEmail,
+      requesterPhone: d.requesterPhone,
+      upiId: d.upiId ? d.upiId : null,
+      notes: d.notes ? d.notes : null,
+      status: 'PENDING',
+    },
+  });
+
+  res.status(201).json({
+    message: 'Onboarding request submitted! Our Super Admin will contact you at your email address shortly.',
+    request: created,
+  });
+}));
+
 // --- Auth & RBAC Middleware ---
 const authenticate = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization;
@@ -751,20 +871,27 @@ app.get('/api/feedback/my', authenticate, asyncHandler(async (req, res) => {
 // ==========================
 app.patch('/api/association/settings', authenticate, allowRoles('ADMIN', 'PRESIDENT', 'TREASURER'), asyncHandler(async (req, res) => {
   const schema = z.object({
-    upiId: z.string().min(3).optional(),
-    bankAccountName: z.string().min(2).optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    shortCode: z.string().trim().min(2).max(4).optional(),
+    address: z.string().trim().min(3).max(300).optional(),
+    upiId: z.string().trim().max(100).optional().nullable().or(z.literal('')),
+    bankAccountName: z.string().trim().min(2).max(120).optional(),
     billingMode: z.enum(['PER_SQFT', 'FIXED']).optional(),
     ratePerSqFt: z.coerce.number().positive().optional(),
     fixedMonthlyFee: z.coerce.number().positive().optional(),
     lateFeeAmount: z.coerce.number().min(0).optional(),
     gstApplicable: z.boolean().optional(),
   });
-  const data = schema.parse(req.body);
+  const parsed = schema.parse(req.body);
+  const data = { ...parsed };
+  if (data.shortCode) data.shortCode = data.shortCode.toUpperCase();
+  if (data.upiId !== undefined) data.upiId = data.upiId ? data.upiId.trim() : null;
+
   const updated = await prisma.association.update({
     where: { id: req.user.associationId },
     data,
   });
-  await logAudit(req, { action: 'UPDATE_SETTINGS', entityType: 'Association', entityId: updated.id });
+  await logAudit(req, { action: 'UPDATE_SETTINGS', entityType: 'Association', entityId: updated.id, details: 'Updated society details / UPI / billing settings' });
   res.json(updated);
 }));
 
@@ -849,7 +976,7 @@ app.post('/api/flats', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(
 }));
 
 // ==========================
-// BILLING, PDF & UTR VERIFICATION
+// BILLING, PDF & UTR/CASH VERIFICATION
 // ==========================
 app.get('/api/invoices', authenticate, asyncHandler(async (req, res) => {
   const { associationId, role, flatId } = req.user;
@@ -930,8 +1057,11 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
 
   const assoc = invoice.association;
   const due = Math.max(0, invoice.totalAmount - invoice.paidAmount);
-  const upiLink = `upi://pay?pa=${assoc.upiId}&pn=${encodeURIComponent(assoc.name)}&am=${due}&tn=${invoice.invoiceNo}&cu=INR`;
-  const qrDataUrl = await QRCode.toDataURL(upiLink, { margin: 1, width: 140 });
+  let qrDataUrl = null;
+  if (due > 0 && assoc.upiId) {
+    const upiLink = `upi://pay?pa=${assoc.upiId}&pn=${encodeURIComponent(assoc.name)}&am=${due}&tn=${invoice.invoiceNo}&cu=INR`;
+    qrDataUrl = await QRCode.toDataURL(upiLink, { margin: 1, width: 140 });
+  }
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="Invoice-${invoice.invoiceNo}.pdf"`);
@@ -944,7 +1074,7 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   doc.fillColor('#ffffff').fontSize(16).font('Helvetica-Bold').text(assoc.shortCode, 65, 76, { width: 40, align: 'center' });
   doc.fontSize(18).text(assoc.name, 122, 62);
   doc.fontSize(9).font('Helvetica').fillColor('#c7d2fe').text(assoc.address, 122, 85);
-  doc.text(`UPI ID: ${assoc.upiId}`, 122, 99);
+  doc.text(assoc.upiId ? `UPI ID: ${assoc.upiId}` : `Bank / Office: ${assoc.bankAccountName}`, 122, 99);
   doc.fillColor('#ffffff').fontSize(14).font('Helvetica-Bold').text('MAINTENANCE INVOICE', 340, 74, { align: 'right', width: 190 });
 
   doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
@@ -996,13 +1126,19 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
 
   y += 45;
   doc.rect(45, y, 505, 125).strokeColor('#cbd5e1').stroke();
-  if (due > 0) {
+  if (due > 0 && qrDataUrl) {
     doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 60, y + 12, { width: 100 });
     doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via UPI, then submit UTR in Portal', 175, y + 25);
     doc.fontSize(9).font('Helvetica').fillColor('#475569');
-    doc.text('GPay / PhonePe / Paytm / BHIM supported', 175, y + 45);
+    doc.text('GPay / PhonePe / Paytm / BHIM supported (or pay Cash/Cheque)', 175, y + 45);
     doc.text(`UPI ID: ${assoc.upiId}`, 175, y + 60);
     doc.text(`Payable: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75);
+  } else if (due > 0) {
+    doc.fillColor('#1e293b').fontSize(12).font('Helvetica-Bold').text('Payment Instructions (Cash / Cheque / Bank Transfer)', 60, y + 25);
+    doc.fontSize(9).font('Helvetica').fillColor('#475569');
+    doc.text(`Payable Amount: Rs. ${due.toLocaleString('en-IN')}`, 60, y + 48);
+    doc.text(`Society Account / Office: ${assoc.bankAccountName}`, 60, y + 64);
+    doc.text('Pay via Cash/Cheque to Treasurer or submit Bank/Cash reference in the Portal.', 60, y + 80);
   } else {
     doc.fillColor('#059669').fontSize(16).font('Helvetica-Bold').text('PAID IN FULL', 60, y + 45);
     doc.fontSize(10).font('Helvetica').fillColor('#475569').text('Thank you for your timely maintenance payment.', 60, y + 70);
@@ -1027,8 +1163,8 @@ app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   const schema = z.object({
     invoiceId: z.string().min(1),
     amount: z.coerce.number().positive(),
-    mode: z.enum(['UPI', 'NEFT', 'IMPS', 'CHEQUE']).default('UPI'),
-    utrNumber: z.string().trim().min(6, 'Valid UTR / Reference No (min 6 chars) is required').max(40),
+    mode: z.enum(['UPI', 'NEFT', 'IMPS', 'CHEQUE', 'CASH']).default('UPI'),
+    utrNumber: z.string().trim().min(4, 'Valid UTR / Reference No (min 4 chars) is required').max(40),
     remarks: z.string().max(200).optional().nullable(),
   });
   const data = schema.parse(req.body);
@@ -1059,10 +1195,10 @@ app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   });
 
   await logAudit(req, {
-    action: 'SUBMIT_UTR_CLAIM',
+    action: 'SUBMIT_PAYMENT_CLAIM',
     entityType: 'PaymentClaim',
     entityId: claim.id,
-    details: `${invoice.flat.flatNumber} UTR: ${claim.utrNumber} Rs.${claim.amount}`,
+    details: `${invoice.flat.flatNumber} ${claim.mode} Ref: ${claim.utrNumber} Rs.${claim.amount}`,
   });
   res.status(201).json(claim);
 }));
@@ -1088,7 +1224,7 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
         where: { id: claim.id },
         data: {
           status: 'REJECTED',
-          rejectionReason: rejectionReason || 'UTR could not be matched in bank statement',
+          rejectionReason: rejectionReason || 'Reference could not be matched',
           verifiedByName: req.user.name,
           verifiedAt: new Date(),
         },
@@ -1125,8 +1261,8 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
 
     await tx.journalEntry.create({
       data: {
-        description: `Verified ${claim.mode} Receipt (${claim.flat.flatNumber}) UTR:${claim.utrNumber} - ${receiptNo}`,
-        debitAccount: claim.association.bankAccountName,
+        description: `Verified ${claim.mode} Receipt (${claim.flat.flatNumber}) Ref:${claim.utrNumber} - ${receiptNo}`,
+        debitAccount: claim.mode === 'CASH' ? 'Cash in Hand' : claim.association.bankAccountName,
         creditAccount: `Accounts Receivable (${claim.flat.flatNumber})`,
         amount: claim.amount,
         refType: 'PAYMENT',
@@ -1141,7 +1277,7 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
     action: `PAYMENT_CLAIM_${action}`,
     entityType: 'PaymentClaim',
     entityId: req.params.id,
-    details: rejectionReason || 'Verified against bank statement',
+    details: rejectionReason || 'Verified against bank/cash register',
   });
   res.json(result);
 }));
@@ -1187,7 +1323,7 @@ app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandl
 
     await tx.journalEntry.create({
       data: {
-        description: `Payment Received (${invoice.flat.flatNumber}) - ${receiptNo}`,
+        description: `Payment Received (${invoice.flat.flatNumber}, ${mode}) - ${receiptNo}`,
         debitAccount: mode === 'CASH' ? 'Cash in Hand' : invoice.association.bankAccountName,
         creditAccount: `Accounts Receivable (${invoice.flat.flatNumber})`,
         amount,
@@ -1237,7 +1373,7 @@ app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   doc.font('Helvetica').fontSize(10);
   doc.text(`Received with thanks from: ${payment.flat.owners[0]?.name || 'Member'} (Flat ${payment.flat.flatNumber})`, 45, 150);
   doc.text(`Against Invoice: ${payment.invoice.invoiceNo} (${payment.invoice.billingMonth})`, 45, 170);
-  doc.text(`Payment Mode: ${payment.mode}   |   UTR / Ref: ${payment.transactionId || '-'}`, 45, 190);
+  doc.text(`Payment Mode: ${payment.mode}   |   Ref / UTR: ${payment.transactionId || '-'}`, 45, 190);
   if (payment.verifiedBy) doc.text(`Verified By: ${payment.verifiedBy}`, 45, 207);
 
   doc.rect(45, 230, 320, 48).fill('#ecfdf5');
@@ -1642,6 +1778,7 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
   const activeSocieties = realSocieties.filter((a) => a.isActive).length;
   const monthlyMrr = realSocieties.filter((a) => a.isActive).reduce((s, a) => s + a.monthlySaasFee, 0);
   const newFeedbackCount = prisma.feedback ? await prisma.feedback.count({ where: { status: 'NEW' } }) : 0;
+  const pendingRequestsCount = prisma.societyRequest ? await prisma.societyRequest.count({ where: { status: 'PENDING' } }) : 0;
 
   res.json({
     totalSocieties: realSocieties.length,
@@ -1649,6 +1786,7 @@ app.get('/api/superadmin/overview', authenticate, allowRoles('SUPER_ADMIN'), asy
     totalFlats,
     monthlyMrr,
     newFeedbackCount,
+    pendingRequestsCount,
     hasDemoSociety: enrichedSocieties.some((a) => a.isDemo),
     societies: enrichedSocieties,
   });
@@ -1671,12 +1809,33 @@ app.post('/api/superadmin/seed-demo', authenticate, allowRoles('SUPER_ADMIN'), a
   }
 }));
 
+app.get('/api/superadmin/society-requests', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  if (!prisma.societyRequest) return res.json([]);
+  const list = await prisma.societyRequest.findMany({ orderBy: { createdAt: 'desc' } });
+  res.json(list);
+}));
+
+app.patch('/api/superadmin/society-requests/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  const schema = z.object({
+    status: z.enum(['PENDING', 'CONTACTED', 'APPROVED', 'REJECTED']).optional(),
+    adminNotes: z.string().max(1000).optional().nullable(),
+  });
+  const d = schema.parse(req.body);
+  const updated = await prisma.societyRequest.update({ where: { id: req.params.id }, data: d });
+  res.json(updated);
+}));
+
+app.delete('/api/superadmin/society-requests/:id', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
+  await prisma.societyRequest.delete({ where: { id: req.params.id } });
+  res.json({ deleted: true });
+}));
+
 app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const schema = z.object({
     name: z.string().min(2),
     shortCode: z.string().min(2).max(4).optional(),
     address: z.string().min(3),
-    upiId: z.string().min(3),
+    upiId: z.string().trim().optional().nullable().or(z.literal('')),
     ratePerSqFt: z.coerce.number().positive().default(3.0),
     subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).default('PRO'),
     monthlySaasFee: z.coerce.number().min(0).default(2500),
@@ -1684,6 +1843,7 @@ app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), a
     adminEmail: z.string().email(),
     adminPhone: z.string().min(8),
     adminPassword: z.string().min(6),
+    requestId: z.string().optional().nullable().or(z.literal('')),
   });
   const d = schema.parse(req.body);
   const hash = await bcrypt.hash(d.adminPassword, 12);
@@ -1693,7 +1853,7 @@ app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), a
       name: d.name.trim(),
       shortCode: (d.shortCode || d.name.slice(0, 2)).toUpperCase(),
       address: d.address.trim(),
-      upiId: d.upiId.trim(),
+      upiId: d.upiId ? d.upiId.trim() : null,
       ratePerSqFt: d.ratePerSqFt,
       subscriptionPlan: d.subscriptionPlan,
       monthlySaasFee: d.monthlySaasFee,
@@ -1709,6 +1869,14 @@ app.post('/api/superadmin/societies', authenticate, allowRoles('SUPER_ADMIN'), a
       },
     },
   });
+
+  if (d.requestId && prisma.societyRequest) {
+    await prisma.societyRequest.update({
+      where: { id: d.requestId },
+      data: { status: 'APPROVED', createdAssociationId: assoc.id },
+    }).catch(() => {});
+  }
+
   await logAudit(req, { action: 'ONBOARD_SOCIETY', entityType: 'Association', entityId: assoc.id, details: assoc.name, associationId: assoc.id });
   res.status(201).json(assoc);
 }));
@@ -1718,7 +1886,7 @@ app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN
     name: z.string().min(2).optional(),
     shortCode: z.string().min(2).max(4).optional(),
     address: z.string().min(3).optional(),
-    upiId: z.string().min(3).optional(),
+    upiId: z.string().trim().optional().nullable().or(z.literal('')),
     bankAccountName: z.string().min(2).optional(),
     billingMode: z.enum(['PER_SQFT', 'FIXED']).optional(),
     ratePerSqFt: z.coerce.number().positive().optional(),
@@ -1729,8 +1897,11 @@ app.patch('/api/superadmin/societies/:id', authenticate, allowRoles('SUPER_ADMIN
     subscriptionPlan: z.enum(['FREE', 'PRO', 'ENTERPRISE']).optional(),
     monthlySaasFee: z.coerce.number().min(0).optional(),
   });
-  const d = schema.parse(req.body);
+  const parsed = schema.parse(req.body);
+  const d = { ...parsed };
   if (d.shortCode) d.shortCode = d.shortCode.toUpperCase();
+  if (d.upiId !== undefined) d.upiId = d.upiId ? d.upiId.trim() : null;
+
   const updated = await prisma.association.update({ where: { id: req.params.id }, data: d });
   await logAudit(req, { action: 'UPDATE_SOCIETY_SAAS', entityType: 'Association', entityId: updated.id, details: updated.name, associationId: updated.id });
   res.json(updated);
@@ -1936,6 +2107,24 @@ app.get('/api/notifications/feed', authenticate, asyncHandler(async (req, res) =
   const items = [];
 
   if (role === 'SUPER_ADMIN') {
+    if (prisma.societyRequest) {
+      const requests = await prisma.societyRequest.findMany({
+        where: { createdAt: { gte: since7d } },
+        orderBy: { createdAt: 'desc' },
+        take: 15,
+      });
+      for (const r of requests) {
+        items.push({
+          key: `soc-req:${r.id}:${r.status}`,
+          title: 'New Society Onboarding Request',
+          message: `${r.societyName} (${r.totalFlats} Flats) — ${r.requesterName} (${r.requesterEmail})`,
+          tab: 'superadmin',
+          soundType: r.status === 'PENDING' ? 'alert' : 'chime',
+          urgent: r.status === 'PENDING',
+          createdAt: r.createdAt,
+        });
+      }
+    }
     if (prisma.feedback) {
       const feedbacks = await prisma.feedback.findMany({
         where: { createdAt: { gte: since7d } },
@@ -1954,7 +2143,8 @@ app.get('/api/notifications/feed', authenticate, asyncHandler(async (req, res) =
         });
       }
     }
-    return res.json(items);
+    items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return res.json(items.slice(0, 20));
   }
 
   if (!associationId) return res.json([]);
@@ -2033,8 +2223,8 @@ app.get('/api/notifications/feed', authenticate, asyncHandler(async (req, res) =
     for (const c of pendingClaims) {
       items.push({
         key: `claim-fin:${c.id}:PENDING`,
-        title: `New UTR Verification (${c.flat.flatNumber})`,
-        message: `Rs. ${c.amount} via ${c.mode} (UTR: ${c.utrNumber})`,
+        title: `New Payment Verification (${c.flat.flatNumber})`,
+        message: `Rs. ${c.amount} via ${c.mode} (Ref: ${c.utrNumber})`,
         tab: 'billing',
         soundType: 'alert',
         urgent: true,
@@ -2053,7 +2243,7 @@ app.get('/api/notifications/feed', authenticate, asyncHandler(async (req, res) =
       items.push({
         key: `claim-own:${c.id}:${c.status}`,
         title: c.status === 'APPROVED' ? 'Payment Verified & Receipt Ready' : 'Payment Claim Rejected',
-        message: `UTR ${c.utrNumber} (Rs. ${c.amount}) was ${c.status.toLowerCase()}.`,
+        message: `Ref ${c.utrNumber} (Rs. ${c.amount}) was ${c.status.toLowerCase()}.`,
         tab: 'billing',
         soundType: c.status === 'APPROVED' ? 'success' : 'alert',
         urgent: false,
@@ -2171,7 +2361,7 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ error: err.errors[0]?.message || 'Validation failed' });
   }
   if (err.code === 'P2002') {
-    return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or UTR) already exists.' });
+    return res.status(409).json({ error: 'Duplicate entry: this record (e.g. Email, Flat No, or Ref/UTR) already exists.' });
   }
   if (err.code === 'P2003') {
     return res.status(409).json({ error: 'Cannot delete record due to linked data.' });
