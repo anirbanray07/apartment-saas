@@ -52,6 +52,7 @@ model SocietyRequest {
   requesterName        String
   requesterEmail       String
   requesterPhone       String
+  passwordHash         String?
   upiId                String?
   notes                String?
   status               String   @default("PENDING") // PENDING | CONTACTED | APPROVED | REJECTED
