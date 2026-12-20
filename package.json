@@ -1,7 +1,7 @@
 {
   "name": "apartment-management-saas",
-  "version": "3.0.0",
-  "description": "Production Multi-Apartment RWA SaaS with Manual UTR Verification, RBAC, PDF Billing & Accounting",
+  "version": "3.1.0",
+  "description": "Production Multi-Apartment RWA SaaS with Request Onboarding, Manual UTR/Cash Verification, RBAC, PDF Billing & Accounting",
   "main": "server.js",
   "engines": {
     "node": ">=18.0.0"
@@ -21,6 +21,7 @@
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.16",
     "pdfkit": "^0.15.0",
     "prisma": "^5.22.0",
     "qrcode": "^1.5.4",
