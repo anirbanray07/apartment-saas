@@ -1458,15 +1458,45 @@
 
     async function downloadAuthFile(url, filename) {
       try {
+        const isMobileOrApp =
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true ||
+          /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent);
+
+        if (isMobileOrApp) {
+          const dlRes = await fetch('/api/auth/download-token', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (dlRes.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
+          const dlData = await dlRes.json();
+          if (!dlRes.ok || !dlData.dlToken) throw new Error(dlData.error || 'Could not start download');
+
+          const sep = url.includes('?') ? '&' : '?';
+          window.location.assign(`${url}${sep}dl=${encodeURIComponent(dlData.dlToken)}`);
+          showToast('Downloading file...', 'info');
+          return;
+        }
+
         const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Failed to download file');
+        if (res.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
+        if (!res.ok) {
+          let errMsg = 'Failed to download file';
+          try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
+          throw new Error(errMsg);
+        }
         const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = blobUrl;
         a.download = filename;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(a.href);
-      } catch (err) { showToast(err.message, 'error'); }
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
@@ -1831,7 +1861,7 @@
           showToast('Official email sent & request marked CONTACTED!');
           loadSuperAdmin();
         } else {
-          showToast(res.error || 'SMTP not configured — use Gmail Web or Email App button.', 'error');
+          showToast(res.error || 'Email service not configured — use Gmail Web or Email App button.', 'error');
         }
       } catch (err) { showToast(err.message, 'error'); }
     }
@@ -2280,6 +2310,9 @@
           invoiceCache[i.id] = i;
           const due = i.totalAmount - i.paidAmount;
           const hasPendingClaim = i.paymentClaims?.some(c => c.status === 'PENDING');
+          const receiptsHtml = (i.payments || []).map((p, idx) =>
+            `<button onclick="downloadAuthFile('/api/payments/${p.id}/pdf', 'Receipt-${esc(p.receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${i.payments.length > 1 ? `Receipt #${idx + 1}` : 'PDF Receipt'}</button>`
+          ).join('');
           return `
           <tr class="hover:bg-slate-50/70 transition">
             <td class="p-3.5 font-medium">${esc(i.invoiceNo)}<br><span class="text-xs text-slate-400">${esc(i.billingMonth)}</span></td>
@@ -2291,7 +2324,7 @@
               <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-medium">PDF Bill</button>
               ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${hasPendingClaim ? 'Submit Another Ref' : (hasUpi ? 'Pay UPI / Ref' : 'Submit Cash / Bank Ref')}</button>` : ''}
               ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg text-xs font-medium">💵 Cash / Offline</button>` : ''}
-              ${i.payments[0] ? `<button onclick="downloadAuthFile('/api/payments/${i.payments[0].id}/pdf', 'Receipt-${esc(i.payments[0].receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">PDF Receipt</button>` : ''}
+              ${receiptsHtml}
             </td>
           </tr>`;
         }).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400 text-xs">No invoices generated yet</td></tr>';
