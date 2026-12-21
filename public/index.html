@@ -1079,24 +1079,33 @@
         <button type="button" onclick="toggleModal('mobileDownloadModal', false)" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex-shrink-0">✕ Close</button>
       </div>
 
-      <!-- RENDERED PDF PAGES / PREVIEW -->
+      <!-- RENDERED PDF PAGES / IMAGE PREVIEW -->
       <div id="pdfCanvasContainer" class="flex-1 overflow-y-auto bg-slate-100 p-3 space-y-3">
         <p class="text-xs text-slate-500 text-center py-8">Loading preview...</p>
       </div>
 
+      <!-- VISIBLE COPY LINK BOX (FALLBACK FOR RESTRICTED APK WEBVIEW) -->
+      <div id="mobLinkBox" class="no-print hidden px-3 py-2 bg-amber-50 border-t border-amber-200 space-y-1">
+        <p class="text-[11px] font-semibold text-amber-900">Copy this link & open in Chrome / Browser to download:</p>
+        <input id="mobLinkInput" type="text" readonly onclick="this.select()" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-800 select-all" />
+      </div>
+
       <!-- ACTION BUTTONS -->
-      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <button type="button" onclick="printInAppPdf()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
-          🖨 Print / Save PDF
-        </button>
-        <a id="mobDownloadLink" href="#" download class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
-          ⬇ Download
+      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <a id="mobSaveImgLink" href="#" download="document.png" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
+          🖼 Save Image
         </a>
+        <a id="mobDownloadLink" href="#" download class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
+          ⬇ Download PDF
+        </a>
+        <button type="button" onclick="copyMobilePdfLink()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
+          🔗 Copy Link
+        </button>
         <button id="mobShareBtn" type="button" onclick="shareMobilePrefetchedFile()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
           📤 Share / Save
         </button>
-        <button type="button" onclick="copyMobilePdfLink()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
-          🔗 Copy Link
+        <button type="button" onclick="printInAppPdf()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
+          🖨 Print
         </button>
       </div>
     </div>
@@ -1512,7 +1521,9 @@
     let cachedDlToken = null;
     let dlTokenTimer = null;
     let mobPrefetchedFile = null;
+    let mobPrefetchedPngFile = null;
     let currentDirectDlUrl = '';
+    let currentMobFilename = 'document.pdf';
 
     async function refreshDownloadToken() {
       if (!token) return null;
@@ -1541,6 +1552,12 @@
       cachedDlToken = null;
     }
 
+    function getFullDirectDlUrl() {
+      return currentDirectDlUrl.startsWith('http')
+        ? currentDirectDlUrl
+        : `${window.location.origin}${currentDirectDlUrl}`;
+    }
+
     function printInAppPdf() {
       document.body.classList.add('printing-pdf');
       window.print();
@@ -1548,30 +1565,65 @@
     }
 
     async function copyMobilePdfLink() {
-      const fullUrl = currentDirectDlUrl.startsWith('http')
-        ? currentDirectDlUrl
-        : `${window.location.origin}${currentDirectDlUrl}`;
+      const fullUrl = getFullDirectDlUrl();
+      const box = document.getElementById('mobLinkBox');
+      const input = document.getElementById('mobLinkInput');
+      box.classList.remove('hidden');
+      input.value = fullUrl;
+      input.focus();
+      input.select();
+      try { input.setSelectionRange(0, 99999); } catch {}
+
+      let copied = false;
       try {
-        await navigator.clipboard.writeText(fullUrl);
-        showToast('Link copied! Paste in Chrome/Safari to download.');
-      } catch {
-        prompt('Copy this link & open in Chrome/Browser:', fullUrl);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(fullUrl);
+          copied = true;
+        }
+      } catch {}
+      if (!copied) {
+        try { copied = document.execCommand('copy'); } catch {}
+      }
+
+      if (copied) {
+        showToast('Link copied! Paste in Chrome/Browser to download.');
+      } else {
+        showToast('Link shown above — tap & hold box to Copy!', 'info');
       }
     }
 
     async function shareMobilePrefetchedFile() {
-      if (!mobPrefetchedFile) return showToast('Preparing file, please wait 1 second and tap again...', 'info');
+      if (typeof navigator.share !== 'function') {
+        return copyMobilePdfLink();
+      }
       try {
-        await navigator.share({ files: [mobPrefetchedFile], title: mobPrefetchedFile.name });
+        if (mobPrefetchedFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedFile] })) {
+          await navigator.share({ files: [mobPrefetchedFile], title: currentMobFilename });
+          return;
+        }
+        if (mobPrefetchedPngFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedPngFile] })) {
+          await navigator.share({ files: [mobPrefetchedPngFile], title: currentMobFilename });
+          return;
+        }
+        await navigator.share({
+          title: currentMobFilename,
+          text: `Download ${currentMobFilename}:`,
+          url: getFullDirectDlUrl(),
+        });
       } catch (err) {
-        if (err?.name !== 'AbortError') showToast('Share cancelled or not supported on this device.', 'error');
+        if (err?.name !== 'AbortError') {
+          copyMobilePdfLink();
+        }
       }
     }
 
     async function renderPdfInModal(blob, filename) {
       const container = document.getElementById('pdfCanvasContainer');
-      const isCsv = filename.toLowerCase().endsWith('.csv');
+      const saveImgLink = document.getElementById('mobSaveImgLink');
+      saveImgLink.classList.add('hidden');
+      mobPrefetchedPngFile = null;
 
+      const isCsv = filename.toLowerCase().endsWith('.csv');
       if (isCsv) {
         const text = await blob.text();
         const previewLines = text.split('\n').slice(0, 35).join('\n');
@@ -1581,12 +1633,12 @@
 
       if (blob.type && blob.type.startsWith('image/')) {
         const imgUrl = URL.createObjectURL(blob);
-        container.innerHTML = `<img src="${imgUrl}" alt="${esc(filename)}" class="w-full h-auto rounded-xl shadow bg-white" />`;
+        container.innerHTML = `<p class="text-[11px] text-center text-slate-500">💡 Long-press image to Save</p><img src="${imgUrl}" alt="${esc(filename)}" class="w-full h-auto rounded-xl shadow bg-white" />`;
         return;
       }
 
       if (!window.pdfjsLib) {
-        container.innerHTML = `<div class="bg-white rounded-xl p-5 text-center text-xs text-slate-600 space-y-2"><p class="font-bold text-slate-800">Preview library could not load offline.</p><p>Use <strong>Download</strong> or <strong>Copy Link</strong> below to open in browser.</p></div>`;
+        container.innerHTML = `<div class="bg-white rounded-xl p-5 text-center text-xs text-slate-600 space-y-2"><p class="font-bold text-slate-800">Preview library could not load offline.</p><p>Tap <strong>Copy Link</strong> below and paste in Chrome to download.</p></div>`;
         return;
       }
 
@@ -1594,7 +1646,7 @@
       try {
         const arrBuf = await blob.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: arrBuf }).promise;
-        container.innerHTML = '';
+        container.innerHTML = '<p class="text-[11px] text-center text-slate-500 font-medium">💡 Tip: Long-press image to Save / Share, or use buttons below</p>';
         const dpr = Math.min(window.devicePixelRatio || 2, 2.5);
 
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
@@ -1603,11 +1655,28 @@
           const canvas = document.createElement('canvas');
           canvas.width = Math.floor(viewport.width * dpr);
           canvas.height = Math.floor(viewport.height * dpr);
-          canvas.className = 'w-full h-auto rounded-xl shadow-md bg-white border border-slate-200';
           const ctx = canvas.getContext('2d');
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           await page.render({ canvasContext: ctx, viewport }).promise;
-          container.appendChild(canvas);
+
+          const pngDataUrl = canvas.toDataURL('image/png');
+          const img = document.createElement('img');
+          img.src = pngDataUrl;
+          img.alt = `${filename} Page ${pageNum}`;
+          img.className = 'w-full h-auto rounded-xl shadow-md bg-white border border-slate-200';
+          container.appendChild(img);
+
+          if (pageNum === 1) {
+            const pngName = filename.replace(/\.pdf$/i, '') + '.png';
+            saveImgLink.href = pngDataUrl;
+            saveImgLink.setAttribute('download', pngName);
+            saveImgLink.classList.remove('hidden');
+
+            try {
+              const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+              if (pngBlob) mobPrefetchedPngFile = new File([pngBlob], pngName, { type: 'image/png' });
+            } catch {}
+          }
         }
       } catch (err) {
         console.error('PDF render error:', err);
@@ -1623,10 +1692,16 @@
           /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent);
 
         if (isMobileOrApp) {
+          currentMobFilename = filename;
           document.getElementById('mobDlTitle').textContent = filename;
           document.getElementById('pdfCanvasContainer').innerHTML = '<p class="text-xs text-slate-500 py-10 text-center">Loading document...</p>';
+          document.getElementById('mobLinkBox').classList.add('hidden');
+          document.getElementById('mobSaveImgLink').classList.add('hidden');
           mobPrefetchedFile = null;
-          document.getElementById('mobShareBtn').classList.add('hidden');
+          mobPrefetchedPngFile = null;
+
+          const shareBtn = document.getElementById('mobShareBtn');
+          shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
           toggleModal('mobileDownloadModal', true);
 
           const [dlTok, res] = await Promise.all([
@@ -1649,17 +1724,11 @@
           dlLink.setAttribute('download', filename);
 
           const blob = await res.blob();
-          await renderPdfInModal(blob, filename);
+          const isCsv = filename.toLowerCase().endsWith('.csv');
+          const mime = isCsv ? 'text/csv' : (blob.type || 'application/pdf');
+          mobPrefetchedFile = new File([blob], filename, { type: mime });
 
-          if (navigator.share && navigator.canShare) {
-            const isCsv = filename.toLowerCase().endsWith('.csv');
-            const mime = isCsv ? 'text/csv' : (blob.type || 'application/pdf');
-            const f = new File([blob], filename, { type: mime });
-            if (navigator.canShare({ files: [f] })) {
-              mobPrefetchedFile = f;
-              document.getElementById('mobShareBtn').classList.remove('hidden');
-            }
-          }
+          await renderPdfInModal(blob, filename);
           return;
         }
 
