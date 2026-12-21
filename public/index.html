@@ -14,7 +14,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -1068,41 +1067,38 @@
     </form>
   </div>
 
-  <!-- IN-APP MOBILE PDF VIEWER + SAVE / SHARE MODAL -->
+  <!-- IN-APP MOBILE VIEWER + DOWNLOAD / SHARE MODAL -->
   <div id="mobileDownloadModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-2 sm:p-4 z-[80]">
     <div class="bg-white rounded-2xl max-w-xl w-full flex flex-col max-h-[94vh] shadow-2xl overflow-hidden">
       <div class="no-print px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Document Preview</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Document & Bill Viewer</span>
           <h3 id="mobDlTitle" class="text-sm font-bold truncate">Document.pdf</h3>
         </div>
         <button type="button" onclick="toggleModal('mobileDownloadModal', false)" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex-shrink-0">✕ Close</button>
       </div>
 
-      <!-- RENDERED PDF PAGES / IMAGE PREVIEW -->
+      <!-- CRISP IN-APP PREVIEW (NO PDF.JS NEEDED FOR BILLS/RECEIPTS) -->
       <div id="pdfCanvasContainer" class="flex-1 overflow-y-auto bg-slate-100 p-3 space-y-3">
         <p class="text-xs text-slate-500 text-center py-8">Loading preview...</p>
       </div>
 
-      <!-- VISIBLE COPY LINK BOX (FALLBACK FOR RESTRICTED APK WEBVIEW) -->
+      <!-- COPY LINK FALLBACK BOX -->
       <div id="mobLinkBox" class="no-print hidden px-3 py-2 bg-amber-50 border-t border-amber-200 space-y-1">
-        <p class="text-[11px] font-semibold text-amber-900">Copy this link & open in Chrome / Browser to download:</p>
+        <p class="text-[11px] font-semibold text-amber-900">Copy this link & paste in Chrome / Browser to download:</p>
         <input id="mobLinkInput" type="text" readonly onclick="this.select()" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-800 select-all" />
       </div>
 
       <!-- ACTION BUTTONS -->
-      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <a id="mobSaveImgLink" href="#" download="document.png" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
-          🖼 Save Image
-        </a>
-        <a id="mobDownloadLink" href="#" download class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
+      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <a id="mobDownloadLink" href="#" target="_blank" rel="noopener noreferrer" onclick="return handleMobileDirectDownloadClick(event)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
           ⬇ Download PDF
         </a>
+        <button id="mobShareBtn" type="button" onclick="shareMobilePrefetchedFile()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
+          📤 Share PDF
+        </button>
         <button type="button" onclick="copyMobilePdfLink()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
           🔗 Copy Link
-        </button>
-        <button id="mobShareBtn" type="button" onclick="shareMobilePrefetchedFile()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
-          📤 Share / Save
         </button>
         <button type="button" onclick="printInAppPdf()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
           🖨 Print
@@ -1112,10 +1108,6 @@
   </div>
 
   <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-
     let token = localStorage.getItem('token');
     let currentUser = null;
     try {
@@ -1516,14 +1508,22 @@
     };
 
     // ==========================================
-    // IN-APP PDF VIEWER + MOBILE/DESKTOP DOWNLOAD
+    // ZERO-DEPENDENCY MOBILE BILL/RECEIPT VIEWER + DOWNLOAD
     // ==========================================
     let cachedDlToken = null;
     let dlTokenTimer = null;
     let mobPrefetchedFile = null;
-    let mobPrefetchedPngFile = null;
     let currentDirectDlUrl = '';
     let currentMobFilename = 'document.pdf';
+
+    function isMobileEnvironment() {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true ||
+        /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+      );
+    }
 
     async function refreshDownloadToken() {
       if (!token) return null;
@@ -1544,7 +1544,7 @@
     function startDlTokenRefresh() {
       stopDlTokenRefresh();
       refreshDownloadToken();
-      dlTokenTimer = setInterval(refreshDownloadToken, 10 * 60 * 1000);
+      dlTokenTimer = setInterval(refreshDownloadToken, 30 * 60 * 1000);
     }
 
     function stopDlTokenRefresh() {
@@ -1553,6 +1553,7 @@
     }
 
     function getFullDirectDlUrl() {
+      if (!currentDirectDlUrl) return '';
       return currentDirectDlUrl.startsWith('http')
         ? currentDirectDlUrl
         : `${window.location.origin}${currentDirectDlUrl}`;
@@ -1564,8 +1565,18 @@
       setTimeout(() => document.body.classList.remove('printing-pdf'), 1000);
     }
 
+    function handleMobileDirectDownloadClick(e) {
+      if (!currentDirectDlUrl || e.currentTarget.getAttribute('href') === '#') {
+        e.preventDefault();
+        showToast('Preparing secure download link... please tap again in a second.', 'info');
+        return false;
+      }
+      return true;
+    }
+
     async function copyMobilePdfLink() {
       const fullUrl = getFullDirectDlUrl();
+      if (!fullUrl) return showToast('Link is still preparing...', 'info');
       const box = document.getElementById('mobLinkBox');
       const input = document.getElementById('mobLinkInput');
       box.classList.remove('hidden');
@@ -1584,15 +1595,11 @@
       if (!copied) {
         try { copied = document.execCommand('copy'); } catch {}
       }
-
-      if (copied) {
-        showToast('Link copied! Paste in Chrome/Browser to download.');
-      } else {
-        showToast('Link shown above — tap & hold box to Copy!', 'info');
-      }
+      showToast(copied ? 'Link copied! Paste in Chrome/Browser to download.' : 'Link shown above — tap & hold to Copy!', copied ? 'success' : 'info');
     }
 
     async function shareMobilePrefetchedFile() {
+      const fullUrl = getFullDirectDlUrl();
       if (typeof navigator.share !== 'function') {
         return copyMobilePdfLink();
       }
@@ -1601,15 +1608,13 @@
           await navigator.share({ files: [mobPrefetchedFile], title: currentMobFilename });
           return;
         }
-        if (mobPrefetchedPngFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedPngFile] })) {
-          await navigator.share({ files: [mobPrefetchedPngFile], title: currentMobFilename });
-          return;
+        if (fullUrl) {
+          await navigator.share({
+            title: currentMobFilename,
+            text: `Download ${currentMobFilename}:`,
+            url: fullUrl,
+          });
         }
-        await navigator.share({
-          title: currentMobFilename,
-          text: `Download ${currentMobFilename}:`,
-          url: getFullDirectDlUrl(),
-        });
       } catch (err) {
         if (err?.name !== 'AbortError') {
           copyMobilePdfLink();
@@ -1617,137 +1622,225 @@
       }
     }
 
-    async function renderPdfInModal(blob, filename) {
-      const container = document.getElementById('pdfCanvasContainer');
-      const saveImgLink = document.getElementById('mobSaveImgLink');
-      saveImgLink.classList.add('hidden');
-      mobPrefetchedPngFile = null;
+    async function prepareBackgroundPdfDownload(apiPath, filename) {
+      const dlLink = document.getElementById('mobDownloadLink');
+      dlLink.href = '#';
+      currentDirectDlUrl = '';
+      mobPrefetchedFile = null;
 
-      const isCsv = filename.toLowerCase().endsWith('.csv');
-      if (isCsv) {
-        const text = await blob.text();
-        const previewLines = text.split('\n').slice(0, 35).join('\n');
-        container.innerHTML = `<pre class="bg-white border border-slate-200 rounded-xl p-3 text-[11px] font-mono overflow-x-auto text-slate-800 whitespace-pre">${esc(previewLines)}</pre>`;
-        return;
-      }
+      const dlTok = cachedDlToken || await refreshDownloadToken();
+      const sep = apiPath.includes('?') ? '&' : '?';
+      currentDirectDlUrl = dlTok ? `${apiPath}${sep}dl=${encodeURIComponent(dlTok)}` : apiPath;
+      dlLink.href = getFullDirectDlUrl();
 
-      if (blob.type && blob.type.startsWith('image/')) {
-        const imgUrl = URL.createObjectURL(blob);
-        container.innerHTML = `<p class="text-[11px] text-center text-slate-500">💡 Long-press image to Save</p><img src="${imgUrl}" alt="${esc(filename)}" class="w-full h-auto rounded-xl shadow bg-white" />`;
-        return;
-      }
-
-      if (!window.pdfjsLib) {
-        container.innerHTML = `<div class="bg-white rounded-xl p-5 text-center text-xs text-slate-600 space-y-2"><p class="font-bold text-slate-800">Preview library could not load offline.</p><p>Tap <strong>Copy Link</strong> below and paste in Chrome to download.</p></div>`;
-        return;
-      }
-
-      container.innerHTML = '<p class="text-xs text-slate-500 py-8 text-center">Rendering PDF pages...</p>';
       try {
-        const arrBuf = await blob.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrBuf }).promise;
-        container.innerHTML = '<p class="text-[11px] text-center text-slate-500 font-medium">💡 Tip: Long-press image to Save / Share, or use buttons below</p>';
-        const dpr = Math.min(window.devicePixelRatio || 2, 2.5);
-
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          const page = await pdf.getPage(pageNum);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.floor(viewport.width * dpr);
-          canvas.height = Math.floor(viewport.height * dpr);
-          const ctx = canvas.getContext('2d');
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          await page.render({ canvasContext: ctx, viewport }).promise;
-
-          const pngDataUrl = canvas.toDataURL('image/png');
-          const img = document.createElement('img');
-          img.src = pngDataUrl;
-          img.alt = `${filename} Page ${pageNum}`;
-          img.className = 'w-full h-auto rounded-xl shadow-md bg-white border border-slate-200';
-          container.appendChild(img);
-
-          if (pageNum === 1) {
-            const pngName = filename.replace(/\.pdf$/i, '') + '.png';
-            saveImgLink.href = pngDataUrl;
-            saveImgLink.setAttribute('download', pngName);
-            saveImgLink.classList.remove('hidden');
-
-            try {
-              const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-              if (pngBlob) mobPrefetchedPngFile = new File([pngBlob], pngName, { type: 'image/png' });
-            } catch {}
-          }
+        const res = await fetch(apiPath, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) {
+          const blob = await res.blob();
+          const mime = filename.toLowerCase().endsWith('.csv') ? 'text/csv' : (blob.type || 'application/pdf');
+          mobPrefetchedFile = new File([blob], filename, { type: mime });
         }
+      } catch {}
+    }
+
+    function renderNativeInvoicePreview(inv) {
+      const assoc = currentUser.association || {};
+      const due = Math.max(0, inv.totalAmount - inv.paidAmount);
+      const ownerName = inv.flat?.owners?.[0]?.name || 'Flat Owner';
+      const ownerMobile = inv.flat?.owners?.[0]?.mobile || '-';
+      const baseDesc = assoc.billingMode === 'FIXED'
+        ? 'Monthly Fixed Maintenance'
+        : `Monthly Maintenance (${inv.flat?.areaSqFt || 0} sqft × ₹${assoc.ratePerSqFt || 0})`;
+
+      const container = document.getElementById('pdfCanvasContainer');
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-slate-800">
+          <div class="bg-indigo-950 text-white p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-extrabold text-sm flex-shrink-0">${esc(assoc.shortCode || 'ND')}</div>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${esc(assoc.name || 'Society')}</p>
+                <p class="text-[11px] text-indigo-200 truncate">${esc(assoc.address || '')}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-lg flex-shrink-0">Invoice</span>
+          </div>
+
+          <div class="p-4 space-y-4 text-xs">
+            <div class="flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <p class="text-[10px] uppercase font-bold text-slate-400">Billed To</p>
+                <p class="font-bold text-slate-900 text-sm">${esc(ownerName)}</p>
+                <p class="text-slate-600">Flat ${esc(inv.flat?.flatNumber)} (Tower ${esc(inv.flat?.tower)}, ${inv.flat?.areaSqFt || 0} sqft)</p>
+                <p class="text-slate-500">Mobile: ${esc(ownerMobile)}</p>
+              </div>
+              <div class="text-left sm:text-right">
+                <p class="font-bold text-slate-900">${esc(inv.invoiceNo)}</p>
+                <p class="text-slate-600">Month: ${esc(inv.billingMonth)}</p>
+                <p class="text-slate-500">Due: ${new Date(inv.dueDate).toLocaleDateString('en-IN')}</p>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${due === 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(inv.status)}</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between py-1 border-b border-slate-100"><span>${esc(baseDesc)}</span><span class="font-semibold">${fmt(inv.baseAmount)}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span>Additional / Parking / Generator</span><span class="font-semibold">${fmt(inv.extraCharges)}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span>Late Payment Fee</span><span class="font-semibold">${fmt(inv.lateFee)}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span>GST @ 18% (if &gt; ₹7,500)</span><span class="font-semibold">${fmt(inv.gstAmount)}</span></div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between font-bold text-slate-800"><span>Total Invoice Amount</span><span>${fmt(inv.totalAmount)}</span></div>
+              <div class="flex justify-between font-semibold text-emerald-600"><span>Amount Paid</span><span>${fmt(inv.paidAmount)}</span></div>
+              <div class="flex justify-between font-extrabold text-sm pt-1 border-t border-slate-200 ${due > 0 ? 'text-rose-600' : 'text-emerald-600'}"><span>Balance Payable</span><span>${fmt(due)}</span></div>
+            </div>
+
+            ${due > 0 && assoc.upiId ? `
+              <div class="border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                <div id="nativeBillQr" class="bg-white p-1.5 rounded-lg border flex-shrink-0"></div>
+                <div class="text-[11px] space-y-1">
+                  <p class="font-bold text-slate-900">Scan & Pay via UPI</p>
+                  <p class="text-slate-500">UPI ID: <span class="font-mono font-semibold text-slate-800">${esc(assoc.upiId)}</span></p>
+                  <p class="text-slate-500">Pay & submit UTR in Billing tab.</p>
+                </div>
+              </div>
+            ` : due === 0 ? `
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center text-emerald-700 font-bold">
+                ✓ PAID IN FULL — Thank you!
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      if (due > 0 && assoc.upiId && window.QRCode) {
+        const upiLink = `upi://pay?pa=${assoc.upiId}&pn=${encodeURIComponent(assoc.name || 'Society')}&am=${due}&tn=${inv.invoiceNo}&cu=INR`;
+        new QRCode(document.getElementById('nativeBillQr'), { text: upiLink, width: 92, height: 92 });
+      }
+    }
+
+    function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8(inv, payment) {
+      const assoc = currentUser.association || {};
+      const invDue = Math.max(0, inv.totalAmount - inv.paidAmount);
+      const ownerName = inv.flat?.owners?.[0]?.name || 'Member';
+      const verifyPayload = `VERIFIED|${assoc.name}|${payment.receiptNo}|FLAT:${inv.flat?.flatNumber}|AMT:Rs.${payment.amount}|TXN:${payment.transactionId || 'NA'}`;
+
+      const container = document.getElementById('pdfCanvasContainer');
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-slate-800">
+          <div class="bg-emerald-900 text-white p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center font-extrabold text-sm flex-shrink-0">${esc(assoc.shortCode || 'ND')}</div>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${esc(assoc.name || 'Society')}</p>
+                <p class="text-[11px] text-emerald-200 truncate">${esc(assoc.address || '')}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-lg flex-shrink-0">Receipt</span>
+          </div>
+
+          <div class="p-4 space-y-3 text-xs">
+            <div class="flex justify-between font-bold text-slate-900 border-b border-slate-100 pb-2">
+              <span>${esc(payment.receiptNo)}</span>
+              <span>${new Date(payment.paidAt).toLocaleDateString('en-IN')}</span>
+            </div>
+            <div class="space-y-1.5 text-slate-700">
+              <p><strong>Received From:</strong> ${esc(ownerName)} (Flat ${esc(inv.flat?.flatNumber)})</p>
+              <p><strong>Against Invoice:</strong> ${esc(inv.invoiceNo)} (${esc(inv.billingMonth)})</p>
+              <p><strong>Mode / Ref:</strong> ${esc(payment.mode)} | <span class="font-mono">${esc(payment.transactionId || '-')}</span></p>
+              ${payment.verifiedBy ? `<p><strong>Verified By:</strong> ${esc(payment.verifiedBy)}</p>` : ''}
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-semibold text-emerald-700">Amount Received</p>
+                <p class="text-lg font-extrabold text-emerald-900">${fmt(payment.amount)}</p>
+                <p class="text-[11px] text-emerald-700 mt-0.5">${invDue > 0 ? `Remaining Balance: ${fmt(invDue)}` : 'Invoice Status: PAID IN FULL'}</p>
+              </div>
+              <div id="nativeRcptQr" class="bg-white p-1.5 rounded-lg border flex-shrink-0"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (window.QRCode) {
+        new QRCode(document.getElementById('nativeRcptQr'), { text: verifyPayload, width: 84, height: 84 });
+      }
+    }
+
+    async function triggerDesktopBlobDownload(url, filename) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
+      if (!res.ok) {
+        let errMsg = 'Failed to download file';
+        try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
+        throw new Error(errMsg);
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    }
+
+    async function openInvoiceDoc(invoiceId, filename) {
+      const apiPath = `/api/invoices/${invoiceId}/pdf`;
+      try {
+        if (!isMobileEnvironment()) {
+          return await triggerDesktopBlobDownload(apiPath, filename);
+        }
+        const inv = invoiceCache[invoiceId];
+        currentMobFilename = filename;
+        document.getElementById('mobDlTitle').textContent = filename;
+        document.getElementById('mobLinkBox').classList.add('hidden');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        toggleModal('mobileDownloadModal', true);
+        if (inv) renderNativeInvoicePreview(inv);
+        await prepareBackgroundPdfDownload(apiPath, filename);
       } catch (err) {
-        console.error('PDF render error:', err);
-        container.innerHTML = `<div class="bg-white rounded-xl p-5 text-center text-xs text-slate-600 space-y-2"><p class="font-bold text-rose-600">Could not preview PDF inside WebView.</p><p>Tap <strong>Copy Link</strong> below and paste in Chrome/Safari to download.</p></div>`;
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function openReceiptDoc(invoiceId, paymentId, filename) {
+      const apiPath = `/api/payments/${paymentId}/pdf`;
+      try {
+        if (!isMobileEnvironment()) {
+          return await triggerDesktopBlobDownload(apiPath, filename);
+        }
+        const inv = invoiceCache[invoiceId];
+        const payment = inv?.payments?.find(p => p.id === paymentId);
+        currentMobFilename = filename;
+        document.getElementById('mobDlTitle').textContent = filename;
+        document.getElementById('mobLinkBox').classList.add('hidden');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        toggleModal('mobileDownloadModal', true);
+        if (inv && payment) rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8(inv, payment);
+        await prepareBackgroundPdfDownload(apiPath, filename);
+      } catch (err) {
+        showToast(err.message, 'error');
       }
     }
 
     async function downloadAuthFile(url, filename) {
       try {
-        const isMobileOrApp =
-          window.matchMedia('(display-mode: standalone)').matches ||
-          window.navigator.standalone === true ||
-          /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent);
-
-        if (isMobileOrApp) {
-          currentMobFilename = filename;
-          document.getElementById('mobDlTitle').textContent = filename;
-          document.getElementById('pdfCanvasContainer').innerHTML = '<p class="text-xs text-slate-500 py-10 text-center">Loading document...</p>';
-          document.getElementById('mobLinkBox').classList.add('hidden');
-          document.getElementById('mobSaveImgLink').classList.add('hidden');
-          mobPrefetchedFile = null;
-          mobPrefetchedPngFile = null;
-
-          const shareBtn = document.getElementById('mobShareBtn');
-          shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
-          toggleModal('mobileDownloadModal', true);
-
-          const [dlTok, res] = await Promise.all([
-            cachedDlToken ? Promise.resolve(cachedDlToken) : refreshDownloadToken(),
-            fetch(url, { headers: { Authorization: `Bearer ${token}` } }),
-          ]);
-
-          if (res.status === 401) { toggleModal('mobileDownloadModal', false); logout(); throw new Error('Session expired. Please login again.'); }
-          if (!res.ok) {
-            let errMsg = 'Failed to load document';
-            try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
-            toggleModal('mobileDownloadModal', false);
-            throw new Error(errMsg);
-          }
-
-          const sep = url.includes('?') ? '&' : '?';
-          currentDirectDlUrl = dlTok ? `${url}${sep}dl=${encodeURIComponent(dlTok)}` : url;
-          const dlLink = document.getElementById('mobDownloadLink');
-          dlLink.href = currentDirectDlUrl;
-          dlLink.setAttribute('download', filename);
-
-          const blob = await res.blob();
-          const isCsv = filename.toLowerCase().endsWith('.csv');
-          const mime = isCsv ? 'text/csv' : (blob.type || 'application/pdf');
-          mobPrefetchedFile = new File([blob], filename, { type: mime });
-
-          await renderPdfInModal(blob, filename);
-          return;
+        if (!isMobileEnvironment()) {
+          return await triggerDesktopBlobDownload(url, filename);
         }
-
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-        if (res.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
-        if (!res.ok) {
-          let errMsg = 'Failed to download file';
-          try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
-          throw new Error(errMsg);
-        }
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        currentMobFilename = filename;
+        document.getElementById('mobDlTitle').textContent = filename;
+        document.getElementById('mobLinkBox').classList.add('hidden');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        document.getElementById('pdfCanvasContainer').innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">${esc(filename)}</p>
+            <p class="text-xs text-slate-500">Tap <strong>Download PDF</strong>, <strong>Share PDF</strong>, or <strong>Copy Link</strong> below to save this file.</p>
+          </div>`;
+        toggleModal('mobileDownloadModal', true);
+        await prepareBackgroundPdfDownload(url, filename);
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -2567,7 +2660,7 @@
           const due = i.totalAmount - i.paidAmount;
           const hasPendingClaim = i.paymentClaims?.some(c => c.status === 'PENDING');
           const receiptsHtml = (i.payments || []).map((p, idx) =>
-            `<button onclick="downloadAuthFile('/api/payments/${p.id}/pdf', 'Receipt-${esc(p.receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${i.payments.length > 1 ? `Receipt #${idx + 1}` : 'PDF Receipt'}</button>`
+            `<button onclick="openReceiptDoc('${i.id}', '${p.id}', 'Receipt-${esc(p.receiptNo)}.pdf')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${i.payments.length > 1 ? `Receipt #${idx + 1}` : 'PDF Receipt'}</button>`
           ).join('');
           return `
           <tr class="hover:bg-slate-50/70 transition">
@@ -2577,7 +2670,7 @@
             <td class="p-3.5 font-bold">${fmt(i.totalAmount)} <span class="text-xs font-normal text-emerald-600">(Paid: ${fmt(i.paidAmount)})</span></td>
             <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${i.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${esc(i.status)}</span></td>
             <td class="p-3.5 flex flex-wrap gap-1.5">
-              <button onclick="downloadAuthFile('/api/invoices/${i.id}/pdf', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-medium">PDF Bill</button>
+              <button onclick="openInvoiceDoc('${i.id}', 'Invoice-${esc(i.invoiceNo)}.pdf')" class="border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-medium">PDF Bill</button>
               ${due > 0 ? `<button onclick="openUpiModal('${i.id}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium">${hasPendingClaim ? 'Submit Another Ref' : (hasUpi ? 'Pay UPI / Ref' : 'Submit Cash / Bank Ref')}</button>` : ''}
               ${due > 0 && isFinance ? `<button onclick="openCashModal('${i.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg text-xs font-medium">💵 Cash / Offline</button>` : ''}
               ${receiptsHtml}
