@@ -1090,10 +1090,13 @@
       </div>
 
       <!-- ACTION BUTTONS -->
-      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="no-print p-3 bg-white border-t border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-2">
         <a id="mobDownloadLink" href="#" target="_blank" rel="noopener noreferrer" onclick="return handleMobileDirectDownloadClick(event)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center flex items-center justify-center">
           ⬇ Download PDF
         </a>
+        <button type="button" onclick="openPdfInSystemBrowser()" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
+          🌐 Open in Chrome
+        </button>
         <button id="mobShareBtn" type="button" onclick="shareMobilePrefetchedFile()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-2 rounded-xl text-xs text-center">
           📤 Share PDF
         </button>
@@ -1508,7 +1511,7 @@
     };
 
     // ==========================================
-    // ZERO-DEPENDENCY MOBILE BILL/RECEIPT VIEWER + DOWNLOAD
+    // ZERO-DEPENDENCY MOBILE BILL/RECEIPT VIEWER + CAPACITOR & DOWNLOADMANAGER
     // ==========================================
     let cachedDlToken = null;
     let dlTokenTimer = null;
@@ -1520,9 +1523,14 @@
       return (
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true ||
+        Boolean(window.Capacitor) ||
         /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent) ||
         (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
       );
+    }
+
+    function canNativeShare() {
+      return typeof navigator.share === 'function' || Boolean(window.Capacitor?.Plugins?.Share);
     }
 
     async function refreshDownloadToken() {
@@ -1566,12 +1574,40 @@
     }
 
     function handleMobileDirectDownloadClick(e) {
-      if (!currentDirectDlUrl || e.currentTarget.getAttribute('href') === '#') {
+      const fullUrl = getFullDirectDlUrl();
+      if (!fullUrl || e.currentTarget.getAttribute('href') === '#') {
         e.preventDefault();
         showToast('Preparing secure download link... please tap again in a second.', 'info');
         return false;
       }
+      if (/Android/i.test(navigator.userAgent)) {
+        e.preventDefault();
+        let iframe = document.getElementById('hiddenPdfDlFrame');
+        if (!iframe) {
+          iframe = document.createElement('iframe');
+          iframe.id = 'hiddenPdfDlFrame';
+          iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+        }
+        iframe.src = fullUrl;
+        showToast('Downloading PDF to Downloads folder...', 'info');
+        return false;
+      }
       return true;
+    }
+
+    function openPdfInSystemBrowser() {
+      const fullUrl = getFullDirectDlUrl();
+      if (!fullUrl) return showToast('Link is still preparing...', 'info');
+      if (/Android/i.test(navigator.userAgent)) {
+        try {
+          const u = new URL(fullUrl);
+          const scheme = u.protocol.replace(':', '');
+          window.location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+          return;
+        } catch {}
+      }
+      window.open(fullUrl, '_blank', 'noopener,noreferrer');
     }
 
     async function copyMobilePdfLink() {
@@ -1600,26 +1636,52 @@
 
     async function shareMobilePrefetchedFile() {
       const fullUrl = getFullDirectDlUrl();
-      if (typeof navigator.share !== 'function') {
-        return copyMobilePdfLink();
-      }
-      try {
-        if (mobPrefetchedFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedFile] })) {
-          await navigator.share({ files: [mobPrefetchedFile], title: currentMobFilename });
-          return;
-        }
-        if (fullUrl) {
-          await navigator.share({
-            title: currentMobFilename,
-            text: `Download ${currentMobFilename}:`,
-            url: fullUrl,
+      const capShare = window.Capacitor?.Plugins?.Share;
+      const capFs = window.Capacitor?.Plugins?.Filesystem;
+
+      if (capShare && capFs && mobPrefetchedFile) {
+        try {
+          const base64Data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(mobPrefetchedFile);
           });
-        }
-      } catch (err) {
-        if (err?.name !== 'AbortError') {
-          copyMobilePdfLink();
+          const saved = await capFs.writeFile({
+            path: currentMobFilename,
+            data: base64Data,
+            directory: 'CACHE',
+          });
+          await capShare.share({
+            title: currentMobFilename,
+            url: saved.uri,
+          });
+          return;
+        } catch (err) {
+          console.error('Capacitor share error:', err);
         }
       }
+
+      if (typeof navigator.share === 'function') {
+        try {
+          if (mobPrefetchedFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedFile] })) {
+            await navigator.share({ files: [mobPrefetchedFile], title: currentMobFilename });
+            return;
+          }
+          if (fullUrl) {
+            await navigator.share({
+              title: currentMobFilename,
+              text: `Download ${currentMobFilename}:`,
+              url: fullUrl,
+            });
+            return;
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+
+      copyMobilePdfLink();
     }
 
     async function prepareBackgroundPdfDownload(apiPath, filename) {
@@ -1796,7 +1858,7 @@
         currentMobFilename = filename;
         document.getElementById('mobDlTitle').textContent = filename;
         document.getElementById('mobLinkBox').classList.add('hidden');
-        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', !canNativeShare());
         toggleModal('mobileDownloadModal', true);
         if (inv) renderNativeInvoicePreview(inv);
         await prepareBackgroundPdfDownload(apiPath, filename);
@@ -1816,7 +1878,7 @@
         currentMobFilename = filename;
         document.getElementById('mobDlTitle').textContent = filename;
         document.getElementById('mobLinkBox').classList.add('hidden');
-        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', !canNativeShare());
         toggleModal('mobileDownloadModal', true);
         if (inv && payment) rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8(inv, payment);
         await prepareBackgroundPdfDownload(apiPath, filename);
@@ -1833,7 +1895,7 @@
         currentMobFilename = filename;
         document.getElementById('mobDlTitle').textContent = filename;
         document.getElementById('mobLinkBox').classList.add('hidden');
-        document.getElementById('mobShareBtn').classList.toggle('hidden', typeof navigator.share !== 'function');
+        document.getElementById('mobShareBtn').classList.toggle('hidden', !canNativeShare());
         document.getElementById('pdfCanvasContainer').innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
             <p class="text-sm font-bold text-slate-800">${esc(filename)}</p>
