@@ -1056,6 +1056,29 @@
     </form>
   </div>
 
+  <!-- MOBILE PDF VIEW / DOWNLOAD / SHARE MODAL -->
+  <div id="mobileDownloadModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 z-[80]">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">Document Ready</span>
+        <h3 id="mobDlTitle" class="text-base font-extrabold text-slate-900 mt-1.5 break-all">Document.pdf</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Choose how you want to open or save this file on your phone:</p>
+      </div>
+      <div class="space-y-2.5">
+        <a id="mobViewLink" href="#" target="_blank" rel="noopener noreferrer" onclick="toggleModal('mobileDownloadModal', false)" class="flex items-center justify-center gap-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition">
+          👁 View / Print PDF
+        </a>
+        <a id="mobDownloadLink" href="#" download onclick="setTimeout(() => toggleModal('mobileDownloadModal', false), 300)" class="flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition">
+          ⬇ Save to Phone (Downloads)
+        </a>
+        <button id="mobShareBtn" type="button" onclick="shareMobilePrefetchedFile()" class="hidden flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition">
+          📤 Share / Save to Files / WhatsApp
+        </button>
+      </div>
+      <button type="button" onclick="toggleModal('mobileDownloadModal', false)" class="w-full border border-slate-200 py-2.5 rounded-xl text-sm font-medium text-slate-600">Cancel</button>
+    </div>
+  </div>
+
   <script>
     let token = localStorage.getItem('token');
     let currentUser = null;
@@ -1456,6 +1479,50 @@
       return data;
     };
 
+    // ==========================================
+    // MOBILE + DESKTOP FILE / PDF DOWNLOADER
+    // ==========================================
+    let cachedDlToken = null;
+    let dlTokenTimer = null;
+    let mobPrefetchedFile = null;
+
+    async function refreshDownloadToken() {
+      if (!token) return null;
+      try {
+        const res = await fetch('/api/auth/download-token', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          cachedDlToken = data.dlToken || null;
+          return cachedDlToken;
+        }
+      } catch {}
+      return null;
+    }
+
+    function startDlTokenRefresh() {
+      stopDlTokenRefresh();
+      refreshDownloadToken();
+      dlTokenTimer = setInterval(refreshDownloadToken, 10 * 60 * 1000);
+    }
+
+    function stopDlTokenRefresh() {
+      if (dlTokenTimer) { clearInterval(dlTokenTimer); dlTokenTimer = null; }
+      cachedDlToken = null;
+    }
+
+    async function shareMobilePrefetchedFile() {
+      if (!mobPrefetchedFile) return showToast('Preparing file, please wait 1 second and tap again...', 'info');
+      try {
+        await navigator.share({ files: [mobPrefetchedFile], title: mobPrefetchedFile.name });
+        toggleModal('mobileDownloadModal', false);
+      } catch (err) {
+        if (err?.name !== 'AbortError') showToast('Share cancelled or not supported on this device.', 'error');
+      }
+    }
+
     async function downloadAuthFile(url, filename) {
       try {
         const isMobileOrApp =
@@ -1464,17 +1531,43 @@
           /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent);
 
         if (isMobileOrApp) {
-          const dlRes = await fetch('/api/auth/download-token', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (dlRes.status === 401) { logout(); throw new Error('Session expired. Please login again.'); }
-          const dlData = await dlRes.json();
-          if (!dlRes.ok || !dlData.dlToken) throw new Error(dlData.error || 'Could not start download');
+          const dlTok = cachedDlToken || await refreshDownloadToken();
+          if (!dlTok) throw new Error('Could not authorize download. Please login again.');
 
           const sep = url.includes('?') ? '&' : '?';
-          window.location.assign(`${url}${sep}dl=${encodeURIComponent(dlData.dlToken)}`);
-          showToast('Downloading file...', 'info');
+          const dlUrl = `${url}${sep}dl=${encodeURIComponent(dlTok)}`;
+          const viewUrl = `${dlUrl}&view=1`;
+
+          document.getElementById('mobDlTitle').textContent = filename;
+          const viewLink = document.getElementById('mobViewLink');
+          const dlLink = document.getElementById('mobDownloadLink');
+          const shareBtn = document.getElementById('mobShareBtn');
+
+          const isCsv = filename.toLowerCase().endsWith('.csv');
+          viewLink.classList.toggle('hidden', isCsv);
+          viewLink.href = viewUrl;
+
+          dlLink.href = dlUrl;
+          dlLink.setAttribute('download', filename);
+
+          mobPrefetchedFile = null;
+          shareBtn.classList.add('hidden');
+          toggleModal('mobileDownloadModal', true);
+
+          if (navigator.share && navigator.canShare) {
+            fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+              .then(r => r.ok ? r.blob() : null)
+              .then(blob => {
+                if (!blob) return;
+                const mime = isCsv ? 'text/csv' : (blob.type || 'application/pdf');
+                const f = new File([blob], filename, { type: mime });
+                if (navigator.canShare({ files: [f] })) {
+                  mobPrefetchedFile = f;
+                  shareBtn.classList.remove('hidden');
+                }
+              })
+              .catch(() => {});
+          }
           return;
         }
 
@@ -1526,6 +1619,7 @@
 
     function logout() {
       stopNotificationPolling();
+      stopDlTokenRefresh();
       notifFeedItems = [];
       unreadNotifCount = 0;
       renderNotifDropdown();
@@ -1594,6 +1688,7 @@
       document.getElementById('navMenu').innerHTML = tabs.map(t => `<button onclick="switchTab('${t.id}')" data-tab="${t.id}" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap text-slate-300 hover:bg-slate-800/80 hover:text-white transition">${t.label}</button>`).join('');
       switchTab(isSuper ? 'superadmin' : isSecurity ? 'visitors' : 'dashboard');
       startNotificationPolling();
+      startDlTokenRefresh();
     }
 
     function switchTab(tabId) {
