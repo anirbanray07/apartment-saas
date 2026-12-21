@@ -852,7 +852,7 @@ app.post('/api/auth/download-token', authenticate, asyncHandler(async (req, res)
       purpose: 'DOWNLOAD',
     },
     JWT_SECRET,
-    { expiresIn: '60s' }
+    { expiresIn: '15m' }
   );
   res.json({ dlToken });
 }));
@@ -1202,8 +1202,9 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   }
 
   const safeInvNo = String(invoice.invoiceNo || 'Invoice').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="Invoice-${safeInvNo}.pdf"`);
+  res.setHeader('Content-Disposition', `${disposition}; filename="Invoice-${safeInvNo}.pdf"`);
 
   const doc = new PDFDocument({ margin: 45, size: 'A4' });
   doc.on('error', (err) => console.error('PDF Invoice stream error:', err.message));
@@ -1495,8 +1496,9 @@ app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   const qrDataUrl = await QRCode.toDataURL(verifyPayload, { margin: 1, width: 120 });
 
   const safeRcptNo = String(payment.receiptNo || 'Receipt').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="Receipt-${safeRcptNo}.pdf"`);
+  res.setHeader('Content-Disposition', `${disposition}; filename="Receipt-${safeRcptNo}.pdf"`);
 
   const doc = new PDFDocument({ margin: 45, size: 'A5', layout: 'landscape' });
   doc.on('error', (err) => console.error('PDF Receipt stream error:', err.message));
@@ -1844,8 +1846,9 @@ app.get('/api/documents/:id/download', authenticate, asyncHandler(async (req, re
   if (!doc || !doc.fileData) return res.status(404).json({ error: 'File not found' });
   const base64Part = doc.fileData.includes(',') ? doc.fileData.split(',')[1] : doc.fileData;
   const safeFileName = String(doc.fileName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}"`);
+  res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
   res.send(Buffer.from(base64Part, 'base64'));
 }));
 
