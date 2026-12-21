@@ -99,6 +99,22 @@ function csvCell(val) {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
+function buildPdfBuffer(docOptions, drawFn) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument(docOptions);
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    try {
+      drawFn(doc);
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
 function isSmtpConfigured() {
   return Boolean(
     (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL) ||
@@ -852,7 +868,7 @@ app.post('/api/auth/download-token', authenticate, asyncHandler(async (req, res)
       purpose: 'DOWNLOAD',
     },
     JWT_SECRET,
-    { expiresIn: '15m' }
+    { expiresIn: '2h' }
   );
   res.json({ dlToken });
 }));
@@ -1201,92 +1217,93 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
     qrDataUrl = await QRCode.toDataURL(upiLink, { margin: 1, width: 140 });
   }
 
+  const pdfBuffer = await buildPdfBuffer({ margin: 45, size: 'A4' }, (doc) => {
+    doc.rect(45, 45, 505, 84).fill('#1e1b4b');
+    doc.circle(85, 87, 24).fill('#4f46e5');
+    doc.fillColor('#ffffff').fontSize(15).font('Helvetica-Bold').text(assoc.shortCode, 65, 80, { width: 40, align: 'center' });
+    doc.fontSize(15).text(assoc.name, 120, 56, { width: 230, height: 22, ellipsis: true });
+    doc.fontSize(8.5).font('Helvetica').fillColor('#c7d2fe').text(assoc.address, 120, 78, { width: 230, height: 24, ellipsis: true });
+    doc.text(assoc.upiId ? `UPI ID: ${assoc.upiId}` : `Bank / Office: ${assoc.bankAccountName}`, 120, 106, { width: 230, ellipsis: true });
+    doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text('MAINTENANCE INVOICE', 355, 78, { align: 'right', width: 180 });
+
+    doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
+    doc.text('Billed To:', 45, 148);
+    doc.font('Helvetica').text(`Owner: ${invoice.flat.owners[0]?.name || 'Flat Owner'}`, 45, 163, { width: 290, ellipsis: true });
+    doc.text(`Flat No: ${invoice.flat.flatNumber} (Tower ${invoice.flat.tower}, ${invoice.flat.areaSqFt} sqft)`, 45, 178);
+    doc.text(`Mobile: ${invoice.flat.owners[0]?.mobile || '-'}`, 45, 193);
+
+    doc.font('Helvetica-Bold').text(`Invoice No: ${invoice.invoiceNo}`, 345, 148, { align: 'right', width: 205 });
+    doc.font('Helvetica').text(`Billing Month: ${invoice.billingMonth}`, 345, 163, { align: 'right', width: 205 });
+    doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-IN')}`, 345, 178, { align: 'right', width: 205 });
+    doc.font('Helvetica-Bold').fillColor(due === 0 ? '#059669' : '#e11d48').text(`Status: ${invoice.status}`, 345, 193, { align: 'right', width: 205 });
+
+    let y = 232;
+    doc.rect(45, y, 505, 24).fill('#f1f5f9');
+    doc.fillColor('#334155').fontSize(10).font('Helvetica-Bold');
+    doc.text('Description', 55, y + 7);
+    doc.text('Amount (INR)', 430, y + 7, { width: 110, align: 'right' });
+
+    const baseDesc = assoc.billingMode === 'FIXED'
+      ? 'Monthly Fixed Maintenance'
+      : `Monthly Maintenance (${invoice.flat.areaSqFt} sqft x Rs. ${assoc.ratePerSqFt})`;
+
+    const rows = [
+      [baseDesc, invoice.baseAmount],
+      ['Additional / Parking / Generator Charges', invoice.extraCharges],
+      ['Late Payment Fee', invoice.lateFee],
+      ['GST @ 18% (Applicable if monthly bill > Rs. 7,500)', invoice.gstAmount],
+    ];
+    y += 28;
+    doc.font('Helvetica').fillColor('#1e293b');
+    rows.forEach(([label, amt]) => {
+      doc.text(label, 55, y);
+      doc.text(`Rs. ${Number(amt).toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
+      y += 22;
+      doc.moveTo(45, y - 5).lineTo(550, y - 5).strokeColor('#e2e8f0').stroke();
+    });
+
+    y += 8;
+    doc.font('Helvetica-Bold').fontSize(11);
+    doc.text('Total Invoice Amount:', 280, y, { width: 145 });
+    doc.text(`Rs. ${invoice.totalAmount.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
+    y += 20;
+    doc.fillColor('#059669').text('Amount Paid:', 280, y, { width: 145 });
+    doc.text(`Rs. ${invoice.paidAmount.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
+    y += 20;
+    doc.fillColor(due > 0 ? '#e11d48' : '#059669').fontSize(13).text('Balance Payable:', 280, y, { width: 145 });
+    doc.text(`Rs. ${due.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
+
+    y += 45;
+    doc.rect(45, y, 505, 125).strokeColor('#cbd5e1').stroke();
+    if (due > 0 && qrDataUrl) {
+      doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 60, y + 12, { width: 100 });
+      doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via UPI, then submit UTR in Portal', 175, y + 25, { width: 360 });
+      doc.fontSize(9).font('Helvetica').fillColor('#475569');
+      doc.text('GPay / PhonePe / Paytm / BHIM supported (or pay Cash/Cheque)', 175, y + 45, { width: 360 });
+      doc.text(`UPI ID: ${assoc.upiId}`, 175, y + 60, { width: 360 });
+      doc.text(`Payable: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75, { width: 360 });
+    } else if (due > 0) {
+      doc.fillColor('#1e293b').fontSize(12).font('Helvetica-Bold').text('Payment Instructions (Cash / Cheque / Bank Transfer)', 60, y + 25, { width: 470 });
+      doc.fontSize(9).font('Helvetica').fillColor('#475569');
+      doc.text(`Payable Amount: Rs. ${due.toLocaleString('en-IN')}`, 60, y + 48);
+      doc.text(`Society Account / Office: ${assoc.bankAccountName}`, 60, y + 64, { width: 470 });
+      doc.text('Pay via Cash/Cheque to Treasurer or submit Bank/Cash reference in the Portal.', 60, y + 80, { width: 470 });
+    } else {
+      doc.fillColor('#059669').fontSize(16).font('Helvetica-Bold').text('PAID IN FULL', 60, y + 45);
+      doc.fontSize(10).font('Helvetica').fillColor('#475569').text('Thank you for your timely maintenance payment.', 60, y + 70);
+    }
+
+    doc.fontSize(8).fillColor('#94a3b8').text('Computer-generated invoice. No physical signature required.', 45, 760, { align: 'center', width: 505 });
+  });
+
   const safeInvNo = String(invoice.invoiceNo || 'Invoice').replace(/[^a-zA-Z0-9._-]/g, '_');
   const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Length', pdfBuffer.length);
   res.setHeader('Content-Disposition', `${disposition}; filename="Invoice-${safeInvNo}.pdf"`);
-
-  const doc = new PDFDocument({ margin: 45, size: 'A4' });
-  doc.on('error', (err) => console.error('PDF Invoice stream error:', err.message));
-  doc.pipe(res);
-
-  doc.rect(45, 45, 505, 84).fill('#1e1b4b');
-  doc.circle(85, 87, 24).fill('#4f46e5');
-  doc.fillColor('#ffffff').fontSize(15).font('Helvetica-Bold').text(assoc.shortCode, 65, 80, { width: 40, align: 'center' });
-  doc.fontSize(15).text(assoc.name, 120, 56, { width: 230, height: 22, ellipsis: true });
-  doc.fontSize(8.5).font('Helvetica').fillColor('#c7d2fe').text(assoc.address, 120, 78, { width: 230, height: 24, ellipsis: true });
-  doc.text(assoc.upiId ? `UPI ID: ${assoc.upiId}` : `Bank / Office: ${assoc.bankAccountName}`, 120, 106, { width: 230, ellipsis: true });
-  doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text('MAINTENANCE INVOICE', 355, 78, { align: 'right', width: 180 });
-
-  doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
-  doc.text('Billed To:', 45, 148);
-  doc.font('Helvetica').text(`Owner: ${invoice.flat.owners[0]?.name || 'Flat Owner'}`, 45, 163, { width: 290, ellipsis: true });
-  doc.text(`Flat No: ${invoice.flat.flatNumber} (Tower ${invoice.flat.tower}, ${invoice.flat.areaSqFt} sqft)`, 45, 178);
-  doc.text(`Mobile: ${invoice.flat.owners[0]?.mobile || '-'}`, 45, 193);
-
-  doc.font('Helvetica-Bold').text(`Invoice No: ${invoice.invoiceNo}`, 345, 148, { align: 'right', width: 205 });
-  doc.font('Helvetica').text(`Billing Month: ${invoice.billingMonth}`, 345, 163, { align: 'right', width: 205 });
-  doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-IN')}`, 345, 178, { align: 'right', width: 205 });
-  doc.font('Helvetica-Bold').fillColor(due === 0 ? '#059669' : '#e11d48').text(`Status: ${invoice.status}`, 345, 193, { align: 'right', width: 205 });
-
-  let y = 232;
-  doc.rect(45, y, 505, 24).fill('#f1f5f9');
-  doc.fillColor('#334155').fontSize(10).font('Helvetica-Bold');
-  doc.text('Description', 55, y + 7);
-  doc.text('Amount (INR)', 430, y + 7, { width: 110, align: 'right' });
-
-  const baseDesc = assoc.billingMode === 'FIXED'
-    ? 'Monthly Fixed Maintenance'
-    : `Monthly Maintenance (${invoice.flat.areaSqFt} sqft x Rs. ${assoc.ratePerSqFt})`;
-
-  const rows = [
-    [baseDesc, invoice.baseAmount],
-    ['Additional / Parking / Generator Charges', invoice.extraCharges],
-    ['Late Payment Fee', invoice.lateFee],
-    ['GST @ 18% (Applicable if monthly bill > Rs. 7,500)', invoice.gstAmount],
-  ];
-  y += 28;
-  doc.font('Helvetica').fillColor('#1e293b');
-  rows.forEach(([label, amt]) => {
-    doc.text(label, 55, y);
-    doc.text(`Rs. ${Number(amt).toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
-    y += 22;
-    doc.moveTo(45, y - 5).lineTo(550, y - 5).strokeColor('#e2e8f0').stroke();
-  });
-
-  y += 8;
-  doc.font('Helvetica-Bold').fontSize(11);
-  doc.text('Total Invoice Amount:', 280, y, { width: 145 });
-  doc.text(`Rs. ${invoice.totalAmount.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
-  y += 20;
-  doc.fillColor('#059669').text('Amount Paid:', 280, y, { width: 145 });
-  doc.text(`Rs. ${invoice.paidAmount.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
-  y += 20;
-  doc.fillColor(due > 0 ? '#e11d48' : '#059669').fontSize(13).text('Balance Payable:', 280, y, { width: 145 });
-  doc.text(`Rs. ${due.toLocaleString('en-IN')}`, 430, y, { width: 110, align: 'right' });
-
-  y += 45;
-  doc.rect(45, y, 505, 125).strokeColor('#cbd5e1').stroke();
-  if (due > 0 && qrDataUrl) {
-    doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 60, y + 12, { width: 100 });
-    doc.fillColor('#1e293b').fontSize(11).font('Helvetica-Bold').text('Scan & Pay via UPI, then submit UTR in Portal', 175, y + 25, { width: 360 });
-    doc.fontSize(9).font('Helvetica').fillColor('#475569');
-    doc.text('GPay / PhonePe / Paytm / BHIM supported (or pay Cash/Cheque)', 175, y + 45, { width: 360 });
-    doc.text(`UPI ID: ${assoc.upiId}`, 175, y + 60, { width: 360 });
-    doc.text(`Payable: Rs. ${due.toLocaleString('en-IN')}`, 175, y + 75, { width: 360 });
-  } else if (due > 0) {
-    doc.fillColor('#1e293b').fontSize(12).font('Helvetica-Bold').text('Payment Instructions (Cash / Cheque / Bank Transfer)', 60, y + 25, { width: 470 });
-    doc.fontSize(9).font('Helvetica').fillColor('#475569');
-    doc.text(`Payable Amount: Rs. ${due.toLocaleString('en-IN')}`, 60, y + 48);
-    doc.text(`Society Account / Office: ${assoc.bankAccountName}`, 60, y + 64, { width: 470 });
-    doc.text('Pay via Cash/Cheque to Treasurer or submit Bank/Cash reference in the Portal.', 60, y + 80, { width: 470 });
-  } else {
-    doc.fillColor('#059669').fontSize(16).font('Helvetica-Bold').text('PAID IN FULL', 60, y + 45);
-    doc.fontSize(10).font('Helvetica').fillColor('#475569').text('Thank you for your timely maintenance payment.', 60, y + 70);
-  }
-
-  doc.fontSize(8).fillColor('#94a3b8').text('Computer-generated invoice. No physical signature required.', 45, 760, { align: 'center', width: 505 });
-  doc.end();
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(pdfBuffer);
 }));
 
 app.get('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
@@ -1495,44 +1512,45 @@ app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   const verifyPayload = `VERIFIED|${assoc.name}|${payment.receiptNo}|FLAT:${payment.flat.flatNumber}|AMT:Rs.${payment.amount}|TXN:${payment.transactionId || 'NA'}`;
   const qrDataUrl = await QRCode.toDataURL(verifyPayload, { margin: 1, width: 120 });
 
+  const pdfBuffer = await buildPdfBuffer({ margin: 45, size: 'A5', layout: 'landscape' }, (doc) => {
+    doc.rect(35, 35, 525, 68).fill('#064e3b');
+    doc.circle(72, 69, 20).fill('#10b981');
+    doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text(assoc.shortCode, 54, 63, { width: 36, align: 'center' });
+    doc.fontSize(14).text(assoc.name, 105, 46, { width: 255, height: 18, ellipsis: true });
+    doc.fontSize(8).font('Helvetica').fillColor('#a7f3d0').text(assoc.address, 105, 66, { width: 255, height: 24, ellipsis: true });
+    doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text('PAYMENT RECEIPT', 365, 60, { align: 'right', width: 180 });
+
+    doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
+    doc.text(`Receipt No: ${payment.receiptNo}`, 45, 118);
+    doc.text(`Date: ${new Date(payment.paidAt).toLocaleDateString('en-IN')}`, 360, 118, { align: 'right', width: 190 });
+
+    doc.font('Helvetica').fontSize(10);
+    doc.text(`Received with thanks from: ${payment.flat.owners[0]?.name || 'Member'} (Flat ${payment.flat.flatNumber})`, 45, 146, { width: 380, ellipsis: true });
+    doc.text(`Against Invoice: ${payment.invoice.invoiceNo} (${payment.invoice.billingMonth})`, 45, 165);
+    doc.text(`Payment Mode: ${payment.mode}   |   Ref / UTR: ${payment.transactionId || '-'}`, 45, 184, { width: 380, ellipsis: true });
+    if (payment.verifiedBy) doc.text(`Verified By: ${payment.verifiedBy}`, 45, 202, { width: 380, ellipsis: true });
+
+    doc.rect(45, 226, 360, 56).fill('#ecfdf5');
+    doc.fillColor('#065f46').fontSize(14).font('Helvetica-Bold').text(`Amount Received: Rs. ${payment.amount.toLocaleString('en-IN')}`, 58, 238);
+    doc.fontSize(9).font('Helvetica').fillColor('#047857').text(
+      invDue > 0 ? `Invoice Total: Rs. ${payment.invoice.totalAmount.toLocaleString('en-IN')} | Remaining Balance: Rs. ${invDue.toLocaleString('en-IN')}` : 'Invoice Status: PAID IN FULL',
+      58, 260
+    );
+
+    doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 445, 185, { width: 95 });
+    doc.fillColor('#64748b').fontSize(7).font('Helvetica').text('Scan to Verify Receipt', 445, 285, { width: 95, align: 'center' });
+
+    doc.fontSize(8).fillColor('#94a3b8').text('Authorized Digital Receipt — Valid without signature', 45, 345);
+  });
+
   const safeRcptNo = String(payment.receiptNo || 'Receipt').replace(/[^a-zA-Z0-9._-]/g, '_');
   const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Length', pdfBuffer.length);
   res.setHeader('Content-Disposition', `${disposition}; filename="Receipt-${safeRcptNo}.pdf"`);
-
-  const doc = new PDFDocument({ margin: 45, size: 'A5', layout: 'landscape' });
-  doc.on('error', (err) => console.error('PDF Receipt stream error:', err.message));
-  doc.pipe(res);
-
-  doc.rect(35, 35, 525, 68).fill('#064e3b');
-  doc.circle(72, 69, 20).fill('#10b981');
-  doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text(assoc.shortCode, 54, 63, { width: 36, align: 'center' });
-  doc.fontSize(14).text(assoc.name, 105, 46, { width: 255, height: 18, ellipsis: true });
-  doc.fontSize(8).font('Helvetica').fillColor('#a7f3d0').text(assoc.address, 105, 66, { width: 255, height: 24, ellipsis: true });
-  doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text('PAYMENT RECEIPT', 365, 60, { align: 'right', width: 180 });
-
-  doc.fillColor('#1e293b').fontSize(10).font('Helvetica-Bold');
-  doc.text(`Receipt No: ${payment.receiptNo}`, 45, 118);
-  doc.text(`Date: ${new Date(payment.paidAt).toLocaleDateString('en-IN')}`, 360, 118, { align: 'right', width: 190 });
-
-  doc.font('Helvetica').fontSize(10);
-  doc.text(`Received with thanks from: ${payment.flat.owners[0]?.name || 'Member'} (Flat ${payment.flat.flatNumber})`, 45, 146, { width: 380, ellipsis: true });
-  doc.text(`Against Invoice: ${payment.invoice.invoiceNo} (${payment.invoice.billingMonth})`, 45, 165);
-  doc.text(`Payment Mode: ${payment.mode}   |   Ref / UTR: ${payment.transactionId || '-'}`, 45, 184, { width: 380, ellipsis: true });
-  if (payment.verifiedBy) doc.text(`Verified By: ${payment.verifiedBy}`, 45, 202, { width: 380, ellipsis: true });
-
-  doc.rect(45, 226, 360, 56).fill('#ecfdf5');
-  doc.fillColor('#065f46').fontSize(14).font('Helvetica-Bold').text(`Amount Received: Rs. ${payment.amount.toLocaleString('en-IN')}`, 58, 238);
-  doc.fontSize(9).font('Helvetica').fillColor('#047857').text(
-    invDue > 0 ? `Invoice Total: Rs. ${payment.invoice.totalAmount.toLocaleString('en-IN')} | Remaining Balance: Rs. ${invDue.toLocaleString('en-IN')}` : 'Invoice Status: PAID IN FULL',
-    58, 260
-  );
-
-  doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), 445, 185, { width: 95 });
-  doc.fillColor('#64748b').fontSize(7).font('Helvetica').text('Scan to Verify Receipt', 445, 285, { width: 95, align: 'center' });
-
-  doc.fontSize(8).fillColor('#94a3b8').text('Authorized Digital Receipt — Valid without signature', 45, 345);
-  doc.end();
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(pdfBuffer);
 }));
 
 // ==========================
@@ -1845,11 +1863,14 @@ app.get('/api/documents/:id/download', authenticate, asyncHandler(async (req, re
   const doc = await prisma.document.findFirst({ where: { id: req.params.id, associationId: req.user.associationId } });
   if (!doc || !doc.fileData) return res.status(404).json({ error: 'File not found' });
   const base64Part = doc.fileData.includes(',') ? doc.fileData.split(',')[1] : doc.fileData;
+  const fileBuf = Buffer.from(base64Part, 'base64');
   const safeFileName = String(doc.fileName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
   const disposition = req.query.view === '1' ? 'inline' : 'attachment';
   res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
+  res.setHeader('Content-Length', fileBuf.length);
   res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
-  res.send(Buffer.from(base64Part, 'base64'));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(fileBuf);
 }));
 
 app.delete('/api/documents/:id', authenticate, allowRoles(...MANAGER_ROLES), asyncHandler(async (req, res) => {
