@@ -1558,7 +1558,26 @@
         : `${window.location.origin}${currentDirectDlUrl}`;
     }
 
-    function triggerNativePdfDownload(e) {
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function triggerNativePdfDownload(e) {
+      if (window.AndroidNative && typeof window.AndroidNative.saveBase64File === 'function' && mobPrefetchedFile) {
+        e.preventDefault();
+        try {
+          const dataUrl = await blobToDataUrl(mobPrefetchedFile);
+          window.AndroidNative.saveBase64File(dataUrl, currentMobFilename, true);
+        } catch (err) {
+          showToast('Save failed: ' + err.message, 'error');
+        }
+        return false;
+      }
       if (window.AndroidNative && typeof window.AndroidNative.downloadFile === 'function') {
         e.preventDefault();
         const fullUrl = getFullDirectDlUrl();
@@ -1574,7 +1593,7 @@
       if (window.AndroidNative && typeof window.AndroidNative.saveBase64File === 'function' && link.href.startsWith('data:')) {
         e.preventDefault();
         const pngName = link.getAttribute('download') || 'document.png';
-        window.AndroidNative.saveBase64File(link.href, pngName);
+        window.AndroidNative.saveBase64File(link.href, pngName, true);
         return false;
       }
       return true;
@@ -1620,6 +1639,14 @@
     }
 
     async function shareMobilePrefetchedFile() {
+      if (window.AndroidNative && typeof window.AndroidNative.shareBase64File === 'function' && mobPrefetchedFile) {
+        try {
+          const dataUrl = await blobToDataUrl(mobPrefetchedFile);
+          window.AndroidNative.shareBase64File(dataUrl, currentMobFilename);
+          return;
+        } catch {}
+      }
+
       if (typeof navigator.share === 'function') {
         try {
           if (mobPrefetchedFile && navigator.canShare && navigator.canShare({ files: [mobPrefetchedFile] })) {
@@ -1734,7 +1761,9 @@
           mobPrefetchedPngFile = null;
 
           const shareBtn = document.getElementById('mobShareBtn');
-          const hasNativeShare = typeof navigator.share === 'function' || (window.AndroidNative && typeof window.AndroidNative.shareText === 'function');
+          const hasNativeShare =
+            typeof navigator.share === 'function' ||
+            (window.AndroidNative && (typeof window.AndroidNative.shareBase64File === 'function' || typeof window.AndroidNative.shareText === 'function'));
           shareBtn.classList.toggle('hidden', !hasNativeShare);
           toggleModal('mobileDownloadModal', true);
 
