@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const PDFDocument = require('pdfkit');
@@ -82,6 +83,14 @@ const publicRequestLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many society onboarding requests. Please try again later.' },
+});
+
+const forgotPwdLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many OTP attempts. Please try again after 15 minutes.' },
 });
 
 app.use('/api', apiLimiter);
@@ -791,7 +800,6 @@ async function bootstrapDatabase() {
     console.log('Database ready.');
   }
 }
-
 // ==========================
 // AUTH & USER MANAGEMENT
 // ==========================
@@ -892,6 +900,127 @@ app.post('/api/auth/change-password', authenticate, asyncHandler(async (req, res
   });
   await logAudit(req, { action: 'CHANGE_PASSWORD', entityType: 'User', entityId: user.id });
   res.json({ message: 'Password updated successfully' });
+}));
+
+app.post('/api/auth/forgot-password', forgotPwdLimiter, asyncHandler(async (req, res) => {
+  if (!isSmtpConfigured()) {
+    return res.status(503).json({
+      error: 'Email OTP service is not configured yet. Please ask your Society Admin / Secretary to reset your password.',
+    });
+  }
+
+  const { email } = z.object({ email: z.string().trim().email('Please enter a valid email address') }).parse(req.body);
+  const cleanEmail = email.toLowerCase();
+
+  const user = await prisma.user.findUnique({
+    where: { email: cleanEmail },
+    include: { association: true },
+  });
+
+  if (user && isDemoAssociation(user.association)) {
+    return res.status(400).json({ error: 'Demo account passwords cannot be changed.' });
+  }
+
+  if (user && user.isActive) {
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const resetOtpHash = await bcrypt.hash(otp, 10);
+    const resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetOtpHash, resetOtpExpiresAt, resetOtpAttempts: 0 },
+    });
+
+    const mailResult = await sendEmailSafe({
+      to: user.email,
+      subject: 'NivasDesk Password Reset OTP',
+      text: `Hello ${user.name},\n\nYour 6-digit OTP to reset your NivasDesk password is: ${otp}\n\nThis OTP is valid for 10 minutes. Do not share it with anyone.\nIf you did not request this, please ignore this email.\n\nBest regards,\nNivasDesk Team`,
+    });
+
+    if (!mailResult.sent) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { resetOtpHash: null, resetOtpExpiresAt: null, resetOtpAttempts: 0 },
+      });
+      return res.status(500).json({ error: 'Failed to send OTP email. Please try again later or contact your Society Admin.' });
+    }
+
+    await logAudit(req, {
+      action: 'FORGOT_PASSWORD_OTP_SENT',
+      entityType: 'User',
+      entityId: user.id,
+      associationId: user.associationId || null,
+    });
+  }
+
+  res.json({
+    message: 'If an active account exists for this email, a 6-digit OTP has been sent (valid for 10 minutes).',
+  });
+}));
+
+app.post('/api/auth/reset-password', forgotPwdLimiter, asyncHandler(async (req, res) => {
+  const schema = z.object({
+    email: z.string().trim().email('Valid email is required'),
+    otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit number'),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  });
+  const { email, otp, newPassword } = schema.parse(req.body);
+  const cleanEmail = email.toLowerCase();
+
+  const user = await prisma.user.findUnique({
+    where: { email: cleanEmail },
+    include: { association: true },
+  });
+
+  if (!user || !user.isActive || isDemoAssociation(user.association) || !user.resetOtpHash || !user.resetOtpExpiresAt) {
+    return res.status(400).json({ error: 'Invalid or expired OTP. Please request a new one.' });
+  }
+
+  if (new Date() > user.resetOtpExpiresAt) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetOtpHash: null, resetOtpExpiresAt: null, resetOtpAttempts: 0 },
+    });
+    return res.status(400).json({ error: 'OTP has expired. Please request a new OTP.' });
+  }
+
+  if (user.resetOtpAttempts >= 5) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetOtpHash: null, resetOtpExpiresAt: null, resetOtpAttempts: 0 },
+    });
+    return res.status(429).json({ error: 'Too many wrong OTP attempts. Please request a new OTP.' });
+  }
+
+  const isOtpValid = await bcrypt.compare(otp, user.resetOtpHash);
+  if (!isOtpValid) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetOtpAttempts: { increment: 1 } },
+    });
+    return res.status(400).json({ error: 'Incorrect OTP. Please check your email and try again.' });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      mustChangePassword: false,
+      resetOtpHash: null,
+      resetOtpExpiresAt: null,
+      resetOtpAttempts: 0,
+    },
+  });
+
+  await logAudit(req, {
+    action: 'PASSWORD_RESET_VIA_OTP',
+    entityType: 'User',
+    entityId: user.id,
+    associationId: user.associationId || null,
+  });
+
+  res.json({ message: 'Password reset successful! You can now sign in with your new password.' });
 }));
 
 app.get('/api/users', authenticate, allowRoles(...MANAGER_ROLES, 'TREASURER'), asyncHandler(async (req, res) => {
