@@ -72,6 +72,9 @@ model User {
   isActive           Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
   lastLoginAt        DateTime?
+  resetOtpHash       String?
+  resetOtpExpiresAt  DateTime?
+  resetOtpAttempts   Int       @default(0)
   associationId      String?
   association        Association? @relation(fields: [associationId], references: [id], onDelete: Cascade)
   flatId             String?
