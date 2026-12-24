@@ -7,7 +7,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "start": "npx prisma db push && node server.js",
+    "start": "node server.js",
     "dev": "node server.js",
     "prisma:generate": "npx prisma generate",
     "prisma:push": "npx prisma db push"
