@@ -102,6 +102,15 @@ const ADMIN_ROLES = ['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER', 'ACCOUNTANT
 const FINANCE_ROLES = ['ADMIN', 'PRESIDENT', 'TREASURER', 'ACCOUNTANT'];
 const MANAGER_ROLES = ['ADMIN', 'PRESIDENT', 'SECRETARY'];
 
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const toPaise = (n) => Math.round((Number(n) || 0) * 100);
+
+function getStartOfTodayIST() {
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const istDateStr = istNow.toISOString().slice(0, 10);
+  return new Date(`${istDateStr}T00:00:00.000+05:30`);
+}
+
 function csvCell(val) {
   let str = String(val ?? '');
   if (/^[=+\-@]/.test(str)) str = "'" + str;
@@ -800,6 +809,7 @@ async function bootstrapDatabase() {
     console.log('Database ready.');
   }
 }
+
 // ==========================
 // AUTH & USER MANAGEMENT
 // ==========================
@@ -1219,13 +1229,14 @@ app.get('/api/dashboard', authenticate, asyncHandler(async (req, res) => {
     isStaffAdmin ? prisma.paymentClaim.count({ where: { associationId, status: 'PENDING' } }) : 0,
   ]);
 
-  const totalBilled = invoices.reduce((s, i) => s + i.totalAmount, 0);
-  const totalCollected = invoices.reduce((s, i) => s + i.paidAmount, 0);
+  const totalBilled = round2(invoices.reduce((s, i) => s + Number(i.totalAmount || 0), 0));
+  const totalCollected = round2(invoices.reduce((s, i) => s + Number(i.paidAmount || 0), 0));
+  const pendingDues = round2(Math.max(0, toPaise(totalBilled) - toPaise(totalCollected)) / 100);
 
   res.json({
     totalFlats, occupiedFlats, vacantFlats: totalFlats - occupiedFlats,
-    totalBilled, totalCollected, pendingDues: totalBilled - totalCollected,
-    totalExpenses: expenses.reduce((s, e) => s + e.amount, 0),
+    totalBilled, totalCollected, pendingDues,
+    totalExpenses: round2(expenses.reduce((s, e) => s + Number(e.amount || 0), 0)),
     openComplaints, pendingVisitors, pendingClaims, notices,
   });
 }));
@@ -1312,28 +1323,38 @@ app.post('/api/invoices/generate', authenticate, allowRoles(...FINANCE_ROLES), a
 
   const assoc = await prisma.association.findUnique({ where: { id: associationId } });
   const flats = await prisma.flat.findMany({ where: { associationId } });
+  const startOfTodayIST = getStartOfTodayIST();
+  const safeExtra = round2(extraCharges);
 
   let createdCount = 0;
   for (const flat of flats) {
     const exists = await prisma.invoice.findFirst({ where: { flatId: flat.id, billingMonth } });
     if (exists) continue;
 
-    const baseAmount = assoc.billingMode === 'FIXED' ? assoc.fixedMonthlyFee : flat.areaSqFt * assoc.ratePerSqFt;
+    const baseAmount = round2(
+      assoc.billingMode === 'FIXED' ? assoc.fixedMonthlyFee : flat.areaSqFt * assoc.ratePerSqFt
+    );
     let lateFee = 0;
     if (applyLateFeeToDefaulters && assoc.lateFeeAmount > 0) {
-      const unpaidPrev = await prisma.invoice.count({ where: { flatId: flat.id, status: { not: 'PAID' } } });
-      if (unpaidPrev > 0) lateFee = assoc.lateFeeAmount;
+      const overduePrev = await prisma.invoice.count({
+        where: {
+          flatId: flat.id,
+          status: { not: 'PAID' },
+          dueDate: { lt: startOfTodayIST },
+        },
+      });
+      if (overduePrev > 0) lateFee = round2(assoc.lateFeeAmount);
     }
 
-    const subTotal = baseAmount + extraCharges + lateFee;
+    const subTotal = round2(baseAmount + safeExtra + lateFee);
     const gstAmount = assoc.gstApplicable && subTotal > 7500 ? Math.round(subTotal * 0.18) : 0;
-    const totalAmount = subTotal + gstAmount;
+    const totalAmount = round2(subTotal + gstAmount);
 
     await prisma.$transaction([
       prisma.invoice.create({
         data: {
           invoiceNo: `INV-${billingMonth.replace('-', '')}-${flat.flatNumber}`,
-          billingMonth, baseAmount, extraCharges, lateFee, gstAmount, totalAmount,
+          billingMonth, baseAmount, extraCharges: safeExtra, lateFee, gstAmount, totalAmount,
           dueDate: new Date(Date.now() + 10 * 86400000), flatId: flat.id, associationId,
         },
       }),
@@ -1364,10 +1385,10 @@ app.get('/api/invoices/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   }
 
   const assoc = invoice.association;
-  const due = Math.max(0, invoice.totalAmount - invoice.paidAmount);
+  const due = round2(Math.max(0, toPaise(invoice.totalAmount) - toPaise(invoice.paidAmount)) / 100);
   let qrDataUrl = null;
   if (due > 0 && assoc.upiId) {
-    const upiLink = `upi://pay?pa=${assoc.upiId}&pn=${encodeURIComponent(assoc.name)}&am=${due}&tn=${invoice.invoiceNo}&cu=INR`;
+    const upiLink = `upi://pay?pa=${assoc.upiId}&pn=${encodeURIComponent(assoc.name)}&am=${due.toFixed(2)}&tn=${invoice.invoiceNo}&cu=INR`;
     qrDataUrl = await QRCode.toDataURL(upiLink, { margin: 1, width: 140 });
   }
 
@@ -1482,37 +1503,89 @@ app.post('/api/payment-claims', authenticate, asyncHandler(async (req, res) => {
   const data = schema.parse(req.body);
   const { associationId, role, flatId } = req.user;
 
-  const invoice = await prisma.invoice.findFirst({ where: { id: data.invoiceId, associationId }, include: { flat: true } });
-  if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
-  if (!FINANCE_ROLES.includes(role) && invoice.flatId !== flatId) {
-    return res.status(403).json({ error: 'You can only submit payment claims for your own flat' });
+  const cleanAmount = round2(data.amount);
+  const amountPaise = toPaise(cleanAmount);
+  if (amountPaise <= 0) return res.status(400).json({ error: 'Amount must be greater than 0' });
+
+  const normalizedUtr = ['UPI', 'NEFT', 'IMPS'].includes(data.mode)
+    ? data.utrNumber.trim().replace(/\s+/g, '').toUpperCase()
+    : data.utrNumber.trim().replace(/\s+/g, ' ').toUpperCase();
+
+  if (normalizedUtr.length < 4) {
+    return res.status(400).json({ error: 'Valid UTR / Reference No (min 4 chars) is required' });
   }
 
-  const due = invoice.totalAmount - invoice.paidAmount;
-  if (due <= 0) return res.status(400).json({ error: 'Invoice is already paid in full' });
-  if (data.amount > due) return res.status(400).json({ error: `Claim amount cannot exceed due amount (Rs. ${due})` });
+  const claimResult = await prisma.$transaction(async (tx) => {
+    if (['UPI', 'NEFT', 'IMPS'].includes(data.mode)) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${associationId}:${normalizedUtr}`}))`;
+    }
 
-  const claim = await prisma.paymentClaim.create({
-    data: {
-      amount: data.amount,
-      mode: data.mode,
-      utrNumber: data.utrNumber.toUpperCase(),
-      remarks: data.remarks || null,
-      submittedByUserId: req.user.id,
-      submittedByName: req.user.name,
-      invoiceId: invoice.id,
-      flatId: invoice.flatId,
-      associationId,
-    },
+    const invoice = await tx.invoice.findFirst({ where: { id: data.invoiceId, associationId }, include: { flat: true } });
+    if (!invoice) throw Object.assign(new Error('Invoice not found'), { status: 404 });
+    if (!FINANCE_ROLES.includes(role) && invoice.flatId !== flatId) {
+      throw Object.assign(new Error('You can only submit payment claims for your own flat'), { status: 403 });
+    }
+
+    const duePaise = Math.max(0, toPaise(invoice.totalAmount) - toPaise(invoice.paidAmount));
+    if (duePaise <= 0) throw Object.assign(new Error('Invoice is already paid in full'), { status: 400 });
+    if (amountPaise > duePaise) {
+      throw Object.assign(new Error(`Claim amount cannot exceed due amount (Rs. ${(duePaise / 100).toFixed(2)})`), { status: 400 });
+    }
+
+    if (['UPI', 'NEFT', 'IMPS'].includes(data.mode)) {
+      const existingClaim = await tx.paymentClaim.findFirst({
+        where: {
+          associationId,
+          utrNumber: normalizedUtr,
+          status: { in: ['PENDING', 'APPROVED'] },
+        },
+      });
+      if (existingClaim) {
+        throw Object.assign(
+          new Error(`UTR/Ref "${normalizedUtr}" has already been submitted (${existingClaim.status}).`),
+          { status: 409 }
+        );
+      }
+
+      const existingPayment = await tx.payment.findFirst({
+        where: { associationId, transactionId: normalizedUtr },
+      });
+      if (existingPayment) {
+        throw Object.assign(
+          new Error(`UTR/Ref "${normalizedUtr}" is already recorded in Receipt ${existingPayment.receiptNo}.`),
+          { status: 409 }
+        );
+      }
+    }
+
+    const finalAmount = amountPaise === duePaise
+      ? round2(Math.max(0, invoice.totalAmount - invoice.paidAmount))
+      : cleanAmount;
+
+    const created = await tx.paymentClaim.create({
+      data: {
+        amount: finalAmount,
+        mode: data.mode,
+        utrNumber: normalizedUtr,
+        remarks: data.remarks || null,
+        submittedByUserId: req.user.id,
+        submittedByName: req.user.name,
+        invoiceId: invoice.id,
+        flatId: invoice.flatId,
+        associationId,
+      },
+    });
+
+    return { created, flatNumber: invoice.flat.flatNumber };
   });
 
   await logAudit(req, {
     action: 'SUBMIT_PAYMENT_CLAIM',
     entityType: 'PaymentClaim',
-    entityId: claim.id,
-    details: `${invoice.flat.flatNumber} ${claim.mode} Ref: ${claim.utrNumber} Rs.${claim.amount}`,
+    entityId: claimResult.created.id,
+    details: `${claimResult.flatNumber} ${claimResult.created.mode} Ref: ${claimResult.created.utrNumber} Rs.${claimResult.created.amount}`,
   });
-  res.status(201).json(claim);
+  res.status(201).json(claimResult.created);
 }));
 
 app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_ROLES), asyncHandler(async (req, res) => {
@@ -1526,14 +1599,13 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
   const result = await prisma.$transaction(async (tx) => {
     const claim = await tx.paymentClaim.findFirst({
       where: { id: req.params.id, associationId },
-      include: { invoice: true, flat: true, association: true },
+      include: { flat: true, association: true },
     });
     if (!claim) throw Object.assign(new Error('Payment claim not found'), { status: 404 });
-    if (claim.status !== 'PENDING') throw Object.assign(new Error(`Claim already ${claim.status}`), { status: 400 });
 
     if (action === 'REJECT') {
-      const rejected = await tx.paymentClaim.update({
-        where: { id: claim.id },
+      const lockRes = await tx.paymentClaim.updateMany({
+        where: { id: claim.id, associationId, status: 'PENDING' },
         data: {
           status: 'REJECTED',
           rejectionReason: rejectionReason || 'Reference could not be matched',
@@ -1541,22 +1613,66 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
           verifiedAt: new Date(),
         },
       });
+      if (lockRes.count === 0) throw Object.assign(new Error('Claim already processed'), { status: 409 });
+      const rejected = await tx.paymentClaim.findUnique({ where: { id: claim.id } });
       return { rejected };
     }
 
-    const newPaid = claim.invoice.paidAmount + claim.amount;
-    const newStatus = newPaid >= claim.invoice.totalAmount ? 'PAID' : 'PARTIAL';
-    const receiptNo = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-
-    const approvedClaim = await tx.paymentClaim.update({
-      where: { id: claim.id },
-      data: { status: 'APPROVED', verifiedByName: req.user.name, verifiedAt: new Date() },
+    // 1. Atomic lock on PaymentClaim (prevents double-click duplicate approval)
+    const claimLock = await tx.paymentClaim.updateMany({
+      where: { id: claim.id, associationId, status: 'PENDING' },
+      data: {
+        status: 'APPROVED',
+        verifiedByName: req.user.name,
+        verifiedAt: new Date(),
+      },
     });
+    if (claimLock.count === 0) {
+      throw Object.assign(new Error('Claim already processed'), { status: 409 });
+    }
+
+    // 2. Fetch fresh invoice and validate remaining balance in paise
+    const invoice = await tx.invoice.findFirst({ where: { id: claim.invoiceId, associationId } });
+    if (!invoice) throw Object.assign(new Error('Invoice not found'), { status: 404 });
+
+    const totalPaise = toPaise(invoice.totalAmount);
+    const paidPaise = toPaise(invoice.paidAmount);
+    const remainingPaise = Math.max(0, totalPaise - paidPaise);
+    const claimPaise = toPaise(claim.amount);
+
+    if (remainingPaise <= 0) {
+      throw Object.assign(new Error('Invoice is already paid in full'), { status: 400 });
+    }
+    if (claimPaise > remainingPaise) {
+      throw Object.assign(
+        new Error(`Claim amount (Rs. ${claim.amount}) exceeds remaining balance (Rs. ${(remainingPaise / 100).toFixed(2)})`),
+        { status: 400 }
+      );
+    }
+
+    const appliedAmount = claimPaise === remainingPaise
+      ? round2(Math.max(0, invoice.totalAmount - invoice.paidAmount))
+      : round2(claim.amount);
+    const newPaidPaise = paidPaise + claimPaise;
+    const isPaidInFull = newPaidPaise >= totalPaise;
+    const newPaid = isPaidInFull ? round2(invoice.totalAmount) : round2(newPaidPaise / 100);
+    const newStatus = isPaidInFull ? 'PAID' : 'PARTIAL';
+
+    // 3. Optimistic atomic update on Invoice (prevents concurrent multi-claim overpayment)
+    const invLock = await tx.invoice.updateMany({
+      where: { id: invoice.id, associationId, paidAmount: invoice.paidAmount },
+      data: { paidAmount: newPaid, status: newStatus },
+    });
+    if (invLock.count === 0) {
+      throw Object.assign(new Error('Invoice balance changed concurrently. Please try again.'), { status: 409 });
+    }
+
+    const receiptNo = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
     const payment = await tx.payment.create({
       data: {
         receiptNo,
-        amount: claim.amount,
+        amount: appliedAmount,
         mode: claim.mode,
         transactionId: claim.utrNumber,
         verifiedBy: req.user.name,
@@ -1566,22 +1682,30 @@ app.post('/api/payment-claims/:id/verify', authenticate, allowRoles(...FINANCE_R
       },
     });
 
-    await tx.invoice.update({
-      where: { id: claim.invoiceId },
-      data: { paidAmount: newPaid, status: newStatus },
-    });
+    if (isPaidInFull) {
+      await tx.paymentClaim.updateMany({
+        where: { invoiceId: claim.invoiceId, associationId, status: 'PENDING', id: { not: claim.id } },
+        data: {
+          status: 'REJECTED',
+          rejectionReason: 'Invoice already paid in full via another verified payment',
+          verifiedByName: req.user.name,
+          verifiedAt: new Date(),
+        },
+      });
+    }
 
     await tx.journalEntry.create({
       data: {
         description: `Verified ${claim.mode} Receipt (${claim.flat.flatNumber}) Ref:${claim.utrNumber} - ${receiptNo}`,
         debitAccount: claim.mode === 'CASH' ? 'Cash in Hand' : claim.association.bankAccountName,
         creditAccount: `Accounts Receivable (${claim.flat.flatNumber})`,
-        amount: claim.amount,
+        amount: appliedAmount,
         refType: 'PAYMENT',
         associationId,
       },
     });
 
+    const approvedClaim = await tx.paymentClaim.findUnique({ where: { id: claim.id } });
     return { approvedClaim, payment };
   });
 
@@ -1604,6 +1728,10 @@ app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandl
   const { invoiceId, amount, mode, transactionId } = schema.parse(req.body);
   const { associationId } = req.user;
 
+  const cleanAmount = round2(amount);
+  const payPaise = toPaise(cleanAmount);
+  if (payPaise <= 0) return res.status(400).json({ error: 'Amount must be greater than 0' });
+
   const payment = await prisma.$transaction(async (tx) => {
     const invoice = await tx.invoice.findFirst({
       where: { id: invoiceId, associationId },
@@ -1611,19 +1739,38 @@ app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandl
     });
     if (!invoice) throw Object.assign(new Error('Invoice not found'), { status: 404 });
 
-    const due = invoice.totalAmount - invoice.paidAmount;
-    if (amount > due) throw Object.assign(new Error(`Amount exceeds pending balance (Rs. ${due})`), { status: 400 });
+    const totalPaise = toPaise(invoice.totalAmount);
+    const paidPaise = toPaise(invoice.paidAmount);
+    const remainingPaise = Math.max(0, totalPaise - paidPaise);
+    if (remainingPaise <= 0) throw Object.assign(new Error('Invoice is already paid in full'), { status: 400 });
+    if (payPaise > remainingPaise) {
+      throw Object.assign(new Error(`Amount exceeds pending balance (Rs. ${(remainingPaise / 100).toFixed(2)})`), { status: 400 });
+    }
 
-    const newPaid = invoice.paidAmount + amount;
-    const newStatus = newPaid >= invoice.totalAmount ? 'PAID' : 'PARTIAL';
+    const appliedAmount = payPaise === remainingPaise
+      ? round2(Math.max(0, invoice.totalAmount - invoice.paidAmount))
+      : cleanAmount;
+    const newPaidPaise = paidPaise + payPaise;
+    const isPaidInFull = newPaidPaise >= totalPaise;
+    const newPaid = isPaidInFull ? round2(invoice.totalAmount) : round2(newPaidPaise / 100);
+    const newStatus = isPaidInFull ? 'PAID' : 'PARTIAL';
+
+    const invLock = await tx.invoice.updateMany({
+      where: { id: invoice.id, associationId, paidAmount: invoice.paidAmount },
+      data: { paidAmount: newPaid, status: newStatus },
+    });
+    if (invLock.count === 0) {
+      throw Object.assign(new Error('Invoice balance changed concurrently. Please try again.'), { status: 409 });
+    }
+
     const receiptNo = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
     const createdPay = await tx.payment.create({
       data: {
         receiptNo,
-        amount,
+        amount: appliedAmount,
         mode,
-        transactionId: transactionId || `${mode}-${Date.now().toString().slice(-5)}`,
+        transactionId: transactionId ? transactionId.trim().toUpperCase() : `${mode}-${Date.now().toString().slice(-5)}`,
         verifiedBy: req.user.name,
         invoiceId: invoice.id,
         flatId: invoice.flatId,
@@ -1631,14 +1778,24 @@ app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandl
       },
     });
 
-    await tx.invoice.update({ where: { id: invoice.id }, data: { paidAmount: newPaid, status: newStatus } });
+    if (isPaidInFull) {
+      await tx.paymentClaim.updateMany({
+        where: { invoiceId: invoice.id, associationId, status: 'PENDING' },
+        data: {
+          status: 'REJECTED',
+          rejectionReason: 'Invoice already paid in full via direct receipt',
+          verifiedByName: req.user.name,
+          verifiedAt: new Date(),
+        },
+      });
+    }
 
     await tx.journalEntry.create({
       data: {
         description: `Payment Received (${invoice.flat.flatNumber}, ${mode}) - ${receiptNo}`,
         debitAccount: mode === 'CASH' ? 'Cash in Hand' : invoice.association.bankAccountName,
         creditAccount: `Accounts Receivable (${invoice.flat.flatNumber})`,
-        amount,
+        amount: appliedAmount,
         refType: 'PAYMENT',
         associationId,
       },
@@ -1647,7 +1804,7 @@ app.post('/api/payments', authenticate, allowRoles(...FINANCE_ROLES), asyncHandl
     return createdPay;
   });
 
-  await logAudit(req, { action: 'DIRECT_PAYMENT_RECORDED', entityType: 'Payment', entityId: payment.id, details: `${mode} Rs.${amount}` });
+  await logAudit(req, { action: 'DIRECT_PAYMENT_RECORDED', entityType: 'Payment', entityId: payment.id, details: `${mode} Rs.${payment.amount}` });
   res.status(201).json(payment);
 }));
 
@@ -1662,7 +1819,7 @@ app.get('/api/payments/:id/pdf', authenticate, asyncHandler(async (req, res) => 
   }
 
   const assoc = payment.association;
-  const invDue = Math.max(0, payment.invoice.totalAmount - payment.invoice.paidAmount);
+  const invDue = round2(Math.max(0, toPaise(payment.invoice.totalAmount) - toPaise(payment.invoice.paidAmount)) / 100);
   const verifyPayload = `VERIFIED|${assoc.name}|${payment.receiptNo}|FLAT:${payment.flat.flatNumber}|AMT:Rs.${payment.amount}|TXN:${payment.transactionId || 'NA'}`;
   const qrDataUrl = await QRCode.toDataURL(verifyPayload, { margin: 1, width: 120 });
 
@@ -1764,7 +1921,7 @@ app.get('/api/reports/defaulters', authenticate, allowRoles(...FINANCE_ROLES, 'S
       mobile: i.flat.owners[0]?.mobile || '-',
       totalAmount: i.totalAmount,
       paidAmount: i.paidAmount,
-      dueAmount: i.totalAmount - i.paidAmount,
+      dueAmount: round2(Math.max(0, toPaise(i.totalAmount) - toPaise(i.paidAmount)) / 100),
       dueDate: i.dueDate,
     }))
   );
@@ -1907,12 +2064,22 @@ app.patch('/api/visitors/:id', authenticate, asyncHandler(async (req, res) => {
     return res.status(403).json({ error: 'Only the flat resident or Admin can approve/reject visitors' });
   }
 
-  res.json(
-    await prisma.visitor.update({
-      where: { id: visitor.id },
-      data: { status, ...(status === 'CHECKED_OUT' && { checkOutAt: new Date() }) },
-    })
-  );
+  const allowedFrom = status === 'CHECKED_OUT' ? ['APPROVED'] : ['PENDING'];
+  if (!allowedFrom.includes(visitor.status)) {
+    return res.status(400).json({
+      error: `Cannot change visitor status from ${visitor.status} to ${status}.`,
+    });
+  }
+
+  const updated = await prisma.visitor.updateMany({
+    where: { id: visitor.id, associationId: req.user.associationId, status: { in: allowedFrom } },
+    data: { status, ...(status === 'CHECKED_OUT' && { checkOutAt: new Date() }) },
+  });
+  if (updated.count === 0) {
+    return res.status(409).json({ error: 'Visitor status was already updated.' });
+  }
+
+  res.json(await prisma.visitor.findUnique({ where: { id: visitor.id } }));
 }));
 
 // ==========================
@@ -1925,12 +2092,15 @@ app.get('/api/polls', authenticate, asyncHandler(async (req, res) => {
     include: { options: { include: { _count: { select: { votes: true } } } }, votes: true },
     orderBy: { createdAt: 'desc' },
   });
+  const now = new Date();
   res.json(
     polls.map((p) => {
       const myVote = flatId ? p.votes.find((v) => v.flatId === flatId) : null;
+      const isExpired = p.endsAt && now > new Date(p.endsAt);
+      const effectiveStatus = p.status === 'ACTIVE' && isExpired ? 'CLOSED' : p.status;
       return {
         id: p.id, title: p.title, description: p.description, meetingType: p.meetingType,
-        status: p.status, endsAt: p.endsAt, totalVotes: p.votes.length,
+        status: effectiveStatus, endsAt: p.endsAt, totalVotes: p.votes.length,
         myVoteOptionId: myVote?.optionId || null,
         options: p.options.map((o) => ({ id: o.id, label: o.label, voteCount: o._count.votes })),
       };
@@ -1967,6 +2137,10 @@ app.post('/api/polls/:id/vote', authenticate, asyncHandler(async (req, res) => {
 
   const poll = await prisma.poll.findFirst({ where: { id: req.params.id, associationId } });
   if (!poll || poll.status !== 'ACTIVE') return res.status(400).json({ error: 'Poll not found or closed' });
+  if (poll.endsAt && new Date() > new Date(poll.endsAt)) {
+    await prisma.poll.update({ where: { id: poll.id }, data: { status: 'CLOSED' } }).catch(() => {});
+    return res.status(400).json({ error: 'Voting period for this poll has ended.' });
+  }
 
   const option = await prisma.pollOption.findFirst({ where: { id: optionId, pollId: poll.id } });
   if (!option) return res.status(400).json({ error: 'Invalid option for this poll' });
