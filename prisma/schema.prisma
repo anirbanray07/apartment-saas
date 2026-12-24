@@ -180,8 +180,8 @@ model PaymentClaim {
   association       Association @relation(fields: [associationId], references: [id], onDelete: Cascade)
   createdAt         DateTime  @default(now())
 
-  @@unique([associationId, utrNumber])
   @@index([associationId, status])
+  @@index([associationId, utrNumber])
 }
 
 model Payment {
@@ -396,4 +396,7 @@ model Feedback {
   associationName String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
 }
