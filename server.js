@@ -917,44 +917,69 @@ app.post('/api/auth/forgot-password', forgotPwdLimiter, asyncHandler(async (req,
     include: { association: true },
   });
 
-  if (user && isDemoAssociation(user.association)) {
+  if (!user) {
+    if (prisma.societyRequest) {
+      const pendingReq = await prisma.societyRequest.findFirst({
+        where: { requesterEmail: cleanEmail },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (pendingReq) {
+        return res.status(403).json({
+          error: `Your society "${pendingReq.societyName}" request is currently ${pendingReq.status}. Please wait for Super Admin approval.`,
+        });
+      }
+    }
+    return res.status(404).json({
+      error: 'This email address is not registered. Please check for typos or contact your Society Admin / Secretary.',
+    });
+  }
+
+  if (!user.isActive) {
+    return res.status(403).json({
+      error: 'This account is currently disabled. Please contact your Society Admin / Secretary.',
+    });
+  }
+
+  if (user.association && !user.association.isActive) {
+    return res.status(403).json({ error: 'This society account is currently suspended.' });
+  }
+
+  if (isDemoAssociation(user.association)) {
     return res.status(400).json({ error: 'Demo account passwords cannot be changed.' });
   }
 
-  if (user && user.isActive) {
-    const otp = crypto.randomInt(100000, 1000000).toString();
-    const resetOtpHash = await bcrypt.hash(otp, 10);
-    const resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  const resetOtpHash = await bcrypt.hash(otp, 10);
+  const resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { resetOtpHash, resetOtpExpiresAt, resetOtpAttempts: 0 },
+  });
+
+  const mailResult = await sendEmailSafe({
+    to: user.email,
+    subject: 'NivasDesk Password Reset OTP',
+    text: `Hello ${user.name},\n\nYour 6-digit OTP to reset your NivasDesk password is: ${otp}\n\nThis OTP is valid for 10 minutes. Do not share it with anyone.\nIf you did not request this, please ignore this email.\n\nBest regards,\nNivasDesk Team`,
+  });
+
+  if (!mailResult.sent) {
     await prisma.user.update({
       where: { id: user.id },
-      data: { resetOtpHash, resetOtpExpiresAt, resetOtpAttempts: 0 },
+      data: { resetOtpHash: null, resetOtpExpiresAt: null, resetOtpAttempts: 0 },
     });
-
-    const mailResult = await sendEmailSafe({
-      to: user.email,
-      subject: 'NivasDesk Password Reset OTP',
-      text: `Hello ${user.name},\n\nYour 6-digit OTP to reset your NivasDesk password is: ${otp}\n\nThis OTP is valid for 10 minutes. Do not share it with anyone.\nIf you did not request this, please ignore this email.\n\nBest regards,\nNivasDesk Team`,
-    });
-
-    if (!mailResult.sent) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { resetOtpHash: null, resetOtpExpiresAt: null, resetOtpAttempts: 0 },
-      });
-      return res.status(500).json({ error: 'Failed to send OTP email. Please try again later or contact your Society Admin.' });
-    }
-
-    await logAudit(req, {
-      action: 'FORGOT_PASSWORD_OTP_SENT',
-      entityType: 'User',
-      entityId: user.id,
-      associationId: user.associationId || null,
-    });
+    return res.status(500).json({ error: 'Failed to send OTP email. Please try again later or contact your Society Admin.' });
   }
 
+  await logAudit(req, {
+    action: 'FORGOT_PASSWORD_OTP_SENT',
+    entityType: 'User',
+    entityId: user.id,
+    associationId: user.associationId || null,
+  });
+
   res.json({
-    message: 'If an active account exists for this email, a 6-digit OTP has been sent (valid for 10 minutes).',
+    message: 'A 6-digit OTP has been sent to your email (valid for 10 minutes).',
   });
 }));
 
